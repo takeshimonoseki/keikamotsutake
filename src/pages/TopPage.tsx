@@ -204,13 +204,13 @@ export function TopPage({ setView }: { setView: SetView }) {
               rel="noopener noreferrer"
               className="bg-[#06C755] text-white px-6 py-4 rounded-2xl font-bold hover:bg-[#05b34c] transition-colors text-center"
             >
-              LINEで補助相談する
+              LINEで気軽に相談する
             </a>
           </div>
           <p className="text-xs text-slate-400 mt-4">※正式な受付・記録はフォーム送信が正本です。LINEは補助導線です。</p>
         </div>
         <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-slate-100">
-          <p className="text-xs font-black text-slate-500 mb-3">LINEで補助相談</p>
+          <p className="text-xs font-black text-slate-500 mb-3">LINEで気軽に相談</p>
           <img
             src={LINE_QR_URL}
             alt={`${LINE_ACCOUNT_NAME} QRコード`}

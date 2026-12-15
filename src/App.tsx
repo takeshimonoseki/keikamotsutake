@@ -171,7 +171,7 @@ function getCanonicalHref(view: ViewState) {
   return `${SITE_ORIGIN}${urlPath}`;
 }
 
-const LINE_SHARE_URL = 'https://lin.ee/9wP0eOt';
+const LINE_SHARE_URL = LINE_FRIEND_ADD_URL;
 const SHARE_TEXT = 'このページを共有します。';
 
 const headerActionButtonClass =
@@ -458,8 +458,8 @@ export default function App() {
                   className="w-14 h-14 rounded-lg border border-slate-200 bg-white"
                 />
                 <div className="text-left">
-                  <p className="text-[11px] font-black text-slate-700">LINEで補助相談</p>
-                  <p className="text-[10px] text-slate-400 mb-1">正式受付はフォーム送信</p>
+                  <p className="text-[11px] font-black text-slate-700">LINEで気軽に相談</p>
+                  <p className="text-[10px] text-slate-400 mb-1">できることは限られますが、まず聞きます</p>
                   <a
                     href={LINE_FRIEND_ADD_URL}
                     target="_blank"
