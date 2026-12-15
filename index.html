@@ -111,6 +111,74 @@
           display: inline;
         }
       }
+      /* 受付休止のお知らせ（最初の画面の真ん中に大きく表示） */
+      .pause-notice {
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: calc(100vh - var(--pause-offset, 40px));
+        min-height: calc(100svh - var(--pause-offset, 40px));
+        padding: 24px 16px;
+        background: linear-gradient(180deg, #fff7ed 0%, #fffbeb 100%);
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", sans-serif;
+      }
+      .pause-notice__card {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 720px;
+        padding: 40px 28px;
+        background: #ffffff;
+        border: 4px solid #ea580c;
+        border-radius: 28px;
+        box-shadow: 0 18px 48px rgba(234, 88, 12, 0.18);
+        text-align: center;
+        color: #1e293b;
+      }
+      .pause-notice__label {
+        display: inline-block;
+        margin: 0 0 18px;
+        padding: 6px 18px;
+        border-radius: 999px;
+        background: #ea580c;
+        color: #ffffff;
+        font-size: 16px;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+      }
+      .pause-notice__title {
+        margin: 0 0 18px;
+        font-size: clamp(28px, 6.5vw, 48px);
+        font-weight: 900;
+        line-height: 1.35;
+        color: #c2410c;
+      }
+      .pause-notice__text {
+        margin: 0 0 12px;
+        font-size: clamp(17px, 3.6vw, 22px);
+        font-weight: 700;
+        line-height: 1.7;
+      }
+      .pause-notice__sub {
+        margin: 18px 0 0;
+        padding-top: 16px;
+        border-top: 1px dashed #fdba74;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.6;
+        color: #64748b;
+      }
+      .pause-notice__more {
+        display: inline-block;
+        margin-top: 22px;
+        font-size: 15px;
+        font-weight: 800;
+        color: #ea580c;
+        text-decoration: none;
+      }
+      .pause-notice__more:hover {
+        text-decoration: underline;
+      }
     </style>
   </head>
   <body>
@@ -149,6 +217,16 @@
         >090-7883-4125</a
       >
     </div>
+    <!-- 受付休止のお知らせ（最初の画面の真ん中） -->
+    <section class="pause-notice" style="--pause-offset: 34px" aria-label="受付休止のお知らせ">
+      <div class="pause-notice__card">
+        <p class="pause-notice__label">お知らせ</p>
+        <h2 class="pause-notice__title">ただいま新規のご依頼の<br />受付を休止しています</h2>
+        <p class="pause-notice__text">受付の再開は、このページでお知らせします。<br />ご不便をおかけしますが、よろしくお願いいたします。</p>
+        <p class="pause-notice__sub">営業・広告などのご提案のお電話には対応しておりません。</p>
+        <a class="pause-notice__more" href="#root">このままサイトを見る ↓</a>
+      </div>
+    </section>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
