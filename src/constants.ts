@@ -12,6 +12,9 @@ export const LOGO_IMAGE_URL = logoTakeCircle;
 export const GAS_URL =
   'https://script.google.com/macros/s/AKfycbwWQsnvGNke38i4luvYZM1SHmhScl7EEPLQli0-8ozVjQHfzeBJbyArcviVq02-ZOLWgQ/exec';
 
+// 受付休止中は true。再開するときは false にするだけで、フォームが元どおり送れるようになる
+export const INTAKE_PAUSED = true;
+
 // LocalStorage キー
 export const SIMULATOR_STORAGE_KEY = 'keikamotsu_take_simulator_input_v3';
 export const DELIVERY_ESTIMATE_FORM_STORAGE_KEY = 'keikamotsu_take_delivery_estimate_form_v3';

@@ -4,11 +4,13 @@ import { motion } from 'motion/react';
 import { ArrowLeft, CheckCircle2, Info, MessageCircle, Send, ShieldCheck, Truck, User } from 'lucide-react';
 import type { ViewState } from '../types';
 import type { DriverRegisterFormData, DriverFiles, DriverFileNames } from '../types';
+import IntakePausedNotice from '../components/IntakePausedNotice';
 import {
   SITE_NAME,
   LINE_FRIEND_ADD_URL,
   LINE_QR_URL,
   LINE_ACCOUNT_NAME,
+  INTAKE_PAUSED,
   DRIVER_DOC_REQUIRED,
   DRIVER_DOC_OPTIONAL,
   KEI_MAKERS,
@@ -94,6 +96,7 @@ export function RegisterPage({ setView }: { setView: SetView }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (INTAKE_PAUSED) return;
     setShowErrors(true);
     setSubmitError('');
     if (!isFormValid) {
@@ -187,6 +190,7 @@ export function RegisterPage({ setView }: { setView: SetView }) {
         </div>
       )}
 
+      <IntakePausedNotice />
       <form className="space-y-6" onSubmit={handleSubmit}>
         <SectionCard title="基本情報" icon={<User className="text-[#52a285]" size={22} />}>
           <DevTestBar onFill={fillTestData} />
@@ -400,13 +404,17 @@ export function RegisterPage({ setView }: { setView: SetView }) {
           )}
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || INTAKE_PAUSED}
             className={`w-full font-bold text-lg py-4 rounded-xl transition-colors shadow-md flex items-center justify-center gap-2 ${
-              isSubmitting ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-[#3d7a64] text-white hover:bg-[#2d5a4a]'
+              isSubmitting || INTAKE_PAUSED ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-[#3d7a64] text-white hover:bg-[#2d5a4a]'
             }`}
           >
             <Send size={18} />
-            {isSubmitting ? '画像を送信中…少しお待ちください' : '協力ドライバー募集に応募する'}
+            {INTAKE_PAUSED
+              ? '受付休止中のため送信できません'
+              : isSubmitting
+                ? '画像を送信中…少しお待ちください'
+                : '協力ドライバー募集に応募する'}
           </button>
         </SectionCard>
       </form>

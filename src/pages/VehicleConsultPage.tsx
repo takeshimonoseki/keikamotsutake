@@ -4,11 +4,13 @@ import { motion } from 'motion/react';
 import { ArrowLeft, CheckCircle2, Info, MessageCircle, Send, ShieldCheck, Truck, User } from 'lucide-react';
 import type { ViewState } from '../types';
 import type { VehicleConsultKind, VehicleConsultFormData } from '../types';
+import IntakePausedNotice from '../components/IntakePausedNotice';
 import {
   SITE_NAME,
   LINE_FRIEND_ADD_URL,
   LINE_QR_URL,
   LINE_ACCOUNT_NAME,
+  INTAKE_PAUSED,
   VEHICLE_FORM_STORAGE_KEY,
   VEHICLE_KIND_STORAGE_KEY,
   VEHICLE_MODELS_BY_MAKER,
@@ -123,6 +125,7 @@ export function VehicleConsultPage({ setView }: { setView: SetView }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (INTAKE_PAUSED) return;
     setShowErrors(true);
     setSubmitError('');
     if (!isValid) {
@@ -232,6 +235,7 @@ export function VehicleConsultPage({ setView }: { setView: SetView }) {
 
       <div className="grid lg:grid-cols-[1fr_300px] gap-6 items-start">
         <form onSubmit={handleSubmit} className="space-y-6">
+          <IntakePausedNotice />
           <SectionCard title="相談種別" icon={<Truck className="text-[#52a285]" size={22} />}>
             <div className="grid sm:grid-cols-3 gap-3">
               <VehicleTabButton
@@ -543,15 +547,19 @@ export function VehicleConsultPage({ setView }: { setView: SetView }) {
             )}
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || INTAKE_PAUSED}
               className={`w-full font-bold text-lg py-4 rounded-xl transition-colors shadow-md flex items-center justify-center gap-2 ${
-                isSubmitting
+                isSubmitting || INTAKE_PAUSED
                   ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
                   : 'bg-[#3d7a64] text-white hover:bg-[#2d5a4a]'
               }`}
             >
               <Send size={18} />
-              {isSubmitting ? '送信中...' : `${getVehicleKindLabel(kind)}を送信する`}
+              {INTAKE_PAUSED
+                ? '受付休止中のため送信できません'
+                : isSubmitting
+                  ? '送信中...'
+                  : `${getVehicleKindLabel(kind)}を送信する`}
             </button>
             {showErrors && !isValid && (
               <p className="text-xs text-red-500 font-bold mt-3 flex items-center gap-1">
