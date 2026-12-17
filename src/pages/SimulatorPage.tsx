@@ -1,5 +1,5 @@
 // 運賃計算器ページ
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft, Info, MapPin, Zap } from 'lucide-react';
 import type { ViewState } from '../types';
@@ -7,7 +7,7 @@ import type { SimulatorInput } from '../types';
 import { COMMON_ROUTES } from '../constants';
 import {
   defaultSimulatorInput,
-  calculateFare,
+  calculateFareBreakdown,
   loadLocalStorage,
   saveLocalStorage,
   fetchDistanceEstimate
@@ -32,26 +32,8 @@ export function SimulatorPage({
   const [distanceError, setDistanceError] = useState('');
   const [showErrors, setShowErrors] = useState(false);
 
-  useEffect(() => {
-    const checkWeather = async () => {
-      try {
-        const res = await fetch(
-          'https://api.open-meteo.com/v1/forecast?latitude=33.9578&longitude=130.9415&current_weather=true'
-        );
-        const data = await res.json();
-        const code = Number(data?.current_weather?.weathercode);
-        const rainyCodes = [51, 53, 55, 61, 63, 65, 71, 73, 75, 80, 81, 82, 85, 86, 95, 96, 99];
-        if (rainyCodes.includes(code)) {
-          setSimulatorInput((prev) => ({ ...prev, weather: '雨/雪' }));
-        }
-      } catch {
-        // no-op
-      }
-    };
-    checkWeather();
-  }, [setSimulatorInput]);
-
-  const fare = useMemo(() => calculateFare(simulatorInput), [simulatorInput]);
+  const fareResult = useMemo(() => calculateFareBreakdown(simulatorInput), [simulatorInput]);
+  const fare = fareResult.total;
   const distanceKm = Number(simulatorInput.distance);
   const canShowFareEstimate =
     simulatorInput.distance.trim() !== '' && Number.isFinite(distanceKm) && distanceKm > 0;
@@ -214,7 +196,7 @@ export function SimulatorPage({
         )}
       </div>
 
-      <div className="bg-white rounded-[2rem] p-8 shadow-xl border border-slate-100">
+      <div className="bg-white rounded-[2rem] p-5 sm:p-8 shadow-xl border border-slate-100">
         <div className="flex items-center gap-3 mb-6">
           <div className="bg-amber-100 p-2 rounded-lg text-amber-600">
             <Zap size={24} />
@@ -498,39 +480,31 @@ export function SimulatorPage({
               setWaitTime={(v) => update({ waitTimeUnload: v })}
             />
           </div>
-
-          <div className="flex items-center gap-3">
-            <label className="text-sm font-bold text-slate-800">天候</label>
-            <div className="flex gap-3">
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  name="weather"
-                  checked={simulatorInput.weather === '晴れ/曇り'}
-                  onChange={() => update({ weather: '晴れ/曇り' })}
-                  className="accent-[#52a285]"
-                />
-                晴れ/曇り
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  name="weather"
-                  checked={simulatorInput.weather === '雨/雪'}
-                  onChange={() => update({ weather: '雨/雪' })}
-                  className="accent-[#52a285]"
-                />
-                雨/雪
-              </label>
-            </div>
-          </div>
         </div>
 
         <div className="mt-8 bg-slate-900 p-6 rounded-3xl text-center text-white shadow-2xl overflow-hidden relative">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-blue-500" />
           <p className="text-xs font-bold text-slate-400 mb-2">概算見積額（税込・入力に応じて更新）</p>
-          <div className="text-5xl font-black text-emerald-400 mb-2">¥{fare.toLocaleString()}</div>
-          <p className="text-[10px] text-slate-500">※実際の荷物量や現地状況により変動する場合があります</p>
+          {canShowFareEstimate ? (
+            <>
+              <div className="text-4xl sm:text-5xl font-black text-emerald-400 mb-3">¥{fare.toLocaleString()}</div>
+              <ul className="mx-auto max-w-sm text-left text-xs text-slate-300 space-y-1 mb-3">
+                {fareResult.lines.map((line) => (
+                  <li key={line.label} className="flex justify-between gap-4">
+                    <span>{line.label}</span>
+                    <span className="font-mono">¥{line.amount.toLocaleString()}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-[10px] text-slate-400 leading-relaxed">
+                合計は100円単位です。高速道路代・駐車場代は実費で別途いただきます。
+                <br />
+                ※実際の荷物量や現地状況により変動する場合があります
+              </p>
+            </>
+          ) : (
+            <p className="text-sm font-bold text-slate-300">距離を入力すると概算料金が表示されます（最低料金 ¥4,000）</p>
+          )}
         </div>
 
         <div className="grid md:grid-cols-2 gap-4 mt-6">

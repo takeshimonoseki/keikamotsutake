@@ -97,53 +97,85 @@ export function getOptionsSummary(input: SimulatorInput) {
   ].join(' / ');
 }
 
-export function calculateFare(input: SimulatorInput) {
-  const dist = Math.max(Number(input.distance) || 0, 0);
+// 料金表（2026-12 改定案）。数字を変えるときはここだけ直す
+export const FARE_TABLE = {
+  baseFare: 4000, // 最低料金（10kmまで・積み下ろし30分程度まで込み）
+  baseDistanceKm: 10,
+  distanceSteps: [
+    { upToKm: 50, yenPerKm: 140 },
+    { upToKm: 100, yenPerKm: 120 },
+    { upToKm: Infinity, yenPerKm: 100 }
+  ],
+  cargoSize: { 小: 0, 中: 1000, 大: 2500 } as Record<SimulatorInput['cargoSize'], number>,
+  stairsPerFloor: 1500, // 2階以上、エレベーターなし1階ごと
+  walk: { '20': 0, '50': 1000, '100': 2000 } as Record<string, number>,
+  waitPer20Min: 1000,
+  extraWorker: 8000,
+  speed: { 通常便: 1, お急ぎ便: 1.2, 超特急便: 1.4 } as Record<SimulatorInput['speedType'], number>
+};
 
-  let baseFare = 3000;
+export type FareLine = { label: string; amount: number };
+
+/** 概算料金の内訳と合計（100円単位で四捨五入）。天候による割増はなし */
+export function calculateFareBreakdown(input: SimulatorInput): { lines: FareLine[]; total: number } {
+  const t = FARE_TABLE;
+  const dist = Math.ceil(Math.max(Number(input.distance) || 0, 0));
+  const lines: FareLine[] = [];
+
+  lines.push({ label: `基本料金（${t.baseDistanceKm}kmまで）`, amount: t.baseFare });
+
   let distanceFare = 0;
+  let from = t.baseDistanceKm;
+  for (const step of t.distanceSteps) {
+    if (dist <= from) break;
+    const km = Math.min(dist, step.upToKm) - from;
+    distanceFare += km * step.yenPerKm;
+    from = step.upToKm;
+  }
+  if (distanceFare > 0) lines.push({ label: `距離加算（${dist}km）`, amount: distanceFare });
 
-  if (dist <= 20) {
-    distanceFare = dist * 130;
-  } else if (dist <= 50) {
-    distanceFare = 20 * 130 + (dist - 20) * 120;
-  } else {
-    distanceFare = 20 * 130 + 30 * 120 + (dist - 50) * 110;
+  const cargo = t.cargoSize[input.cargoSize] || 0;
+  if (cargo > 0) lines.push({ label: `荷物量（${input.cargoSize}）`, amount: cargo });
+
+  const stairs = (floor: string) => Math.max((Number(floor) || 1) - 1, 0) * t.stairsPerFloor;
+  const stairsFee = stairs(input.stairsLoad) + stairs(input.stairsUnload);
+  if (stairsFee > 0) lines.push({ label: '階段作業', amount: stairsFee });
+
+  const walkFee = (t.walk[input.walkDistLoad] || 0) + (t.walk[input.walkDistUnload] || 0);
+  if (walkFee > 0) lines.push({ label: '車から玄関までの距離', amount: walkFee });
+
+  const waitFee =
+    (Math.floor((Number(input.waitTimeLoad) || 0) / 20) + Math.floor((Number(input.waitTimeUnload) || 0) / 20)) *
+    t.waitPer20Min;
+  if (waitFee > 0) lines.push({ label: '待機時間', amount: waitFee });
+
+  let total = lines.reduce((sum, l) => sum + l.amount, 0);
+
+  const vehicles = Math.max(Number(input.vehicleCount) || 1, 1);
+  if (vehicles > 1) {
+    lines.push({ label: `車両${vehicles}台分`, amount: total * (vehicles - 1) });
+    total *= vehicles;
   }
 
-  let total = baseFare + distanceFare;
+  const workers = Number(input.extraWorkers) || 0;
+  if (workers > 0) {
+    lines.push({ label: `作業員${workers}名追加`, amount: workers * t.extraWorker });
+    total += workers * t.extraWorker;
+  }
 
-  if (dist > 100) total *= 1.5;
+  const rate = t.speed[input.speedType] || 1;
+  if (rate > 1) {
+    const extra = total * (rate - 1);
+    lines.push({ label: `${input.speedType}（${Math.round((rate - 1) * 100)}%増し）`, amount: extra });
+    total += extra;
+  }
 
-  total += dist * 25;
+  const rounded = Math.round(total / 100) * 100;
+  return { lines: lines.map((l) => ({ ...l, amount: Math.round(l.amount) })), total: rounded };
+}
 
-  if (input.cargoSize === '中') total += 2000;
-  if (input.cargoSize === '大') total += 4000;
-
-  if (input.walkDistLoad === '50') total += 1000;
-  if (input.walkDistLoad === '100') total += 2000;
-  if (input.walkDistUnload === '50') total += 1000;
-  if (input.walkDistUnload === '100') total += 2000;
-
-  total += Math.floor((Number(input.waitTimeLoad) || 0) / 20) * 1000;
-  total += Math.floor((Number(input.waitTimeUnload) || 0) / 20) * 1000;
-
-  const getStairsFee = (floor: string) => {
-    const f = Number(floor) || 1;
-    return f > 1 ? (f - 1) * 1500 : 0;
-  };
-
-  total += getStairsFee(input.stairsLoad);
-  total += getStairsFee(input.stairsUnload);
-
-  total *= Number(input.vehicleCount) || 1;
-  total += (Number(input.extraWorkers) || 0) * 8000;
-
-  if (input.weather === '雨/雪') total *= 1.1;
-  if (input.speedType === 'お急ぎ便') total *= 1.2;
-  if (input.speedType === '超特急便') total *= 1.4;
-
-  return Math.floor(total);
+export function calculateFare(input: SimulatorInput) {
+  return calculateFareBreakdown(input).total;
 }
 
 // --- GAS 送信 ---
