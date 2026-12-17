@@ -75,16 +75,43 @@ export const COMMON_ROUTES = [
   { label: '下関 ↔ 山口市', dist: '70.0', origin: '山口県下関市', destination: '山口県山口市' }
 ];
 
-// 運賃計算器：タップで入れられる地名と、入力中に出す候補（地図サービスの鍵は使わない）
-export const QUICK_PLACES: { label: string; value: string; suggestions: string[] }[] = [
-  { label: '下関市', value: '山口県下関市', suggestions: ['山口県下関市', '山口県下関市長府', '山口県下関市彦島', '山口県下関市新下関', '山口県下関市唐戸町', '山口県下関市綾羅木', '山口県下関市幡生', '山口県下関市小月', '山口県下関市安岡', '山口県下関市豊浦町', '山口県下関市豊田町', '山口県下関市菊川町'] },
-  { label: '門司', value: '福岡県北九州市門司区', suggestions: ['福岡県北九州市門司区', '福岡県北九州市門司区港町'] },
-  { label: '小倉', value: '福岡県北九州市小倉北区', suggestions: ['福岡県北九州市小倉北区', '福岡県北九州市小倉南区'] },
-  { label: '八幡', value: '福岡県北九州市八幡西区', suggestions: ['福岡県北九州市八幡東区', '福岡県北九州市八幡西区', '福岡県北九州市戸畑区', '福岡県北九州市若松区'] },
-  { label: '福岡市', value: '福岡県福岡市博多区', suggestions: ['福岡県福岡市博多区', '福岡県福岡市中央区', '福岡県福岡市東区'] },
-  { label: '宇部', value: '山口県宇部市', suggestions: ['山口県宇部市', '山口県山陽小野田市'] },
-  { label: '山口市', value: '山口県山口市', suggestions: ['山口県山口市', '山口県防府市', '山口県周南市'] }
+// 運賃計算器：対応エリア（ここに地域を足すだけで、選択肢が増える）
+// 将来、協力ドライバーがいる地域を足すときもこの一覧に追加する
+export const SERVICE_AREAS: { pref: string; cities: string[] }[] = [
+  {
+    pref: '山口県',
+    cities: [
+      '下関市', '宇部市', '山口市', '萩市', '防府市', '下松市', '岩国市', '光市', '長門市', '柳井市',
+      '美祢市', '周南市', '山陽小野田市', '周防大島町', '和木町', '上関町', '田布施町', '平生町', '阿武町'
+    ]
+  },
+  {
+    pref: '福岡県',
+    cities: [
+      '北九州市門司区', '北九州市小倉北区', '北九州市小倉南区', '北九州市戸畑区', '北九州市八幡東区',
+      '北九州市八幡西区', '北九州市若松区', '中間市', '遠賀郡', '行橋市', '直方市', '飯塚市',
+      '宗像市', '福津市', '古賀市', '福岡市東区', '福岡市博多区', '福岡市中央区', '福岡市南区',
+      '福岡市城南区', '福岡市早良区', '福岡市西区', '久留米市'
+    ]
+  }
 ];
+
+// タップで入れられる地名（よく使う所だけ）と、入力中に出す候補
+export const QUICK_PLACES: { label: string; value: string; suggestions: string[] }[] = [
+  { label: '下関市', value: '山口県下関市', suggestions: ['山口県下関市長府', '山口県下関市彦島', '山口県下関市新下関', '山口県下関市唐戸町', '山口県下関市綾羅木', '山口県下関市幡生', '山口県下関市小月', '山口県下関市安岡', '山口県下関市豊浦町', '山口県下関市豊田町', '山口県下関市菊川町'] },
+  { label: '門司', value: '福岡県北九州市門司区', suggestions: [] },
+  { label: '小倉', value: '福岡県北九州市小倉北区', suggestions: [] },
+  { label: '宇部', value: '山口県宇部市', suggestions: [] },
+  { label: '山口市', value: '山口県山口市', suggestions: [] },
+  { label: '福岡市', value: '福岡県福岡市博多区', suggestions: [] }
+];
+
+export const PLACE_SUGGESTIONS: string[] = Array.from(
+  new Set([
+    ...SERVICE_AREAS.flatMap((area) => area.cities.map((city) => `${area.pref}${city}`)),
+    ...QUICK_PLACES.flatMap((place) => place.suggestions)
+  ])
+);
 
 // 車両相談：メーカー別車種一覧
 export const VEHICLE_MODELS_BY_MAKER: Record<string, string[]> = {
