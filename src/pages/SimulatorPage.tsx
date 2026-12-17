@@ -13,7 +13,7 @@ import {
   fetchDistanceEstimate,
   isOutOfServiceArea
 } from '../lib/helpers';
-import { estimateLocalDistanceKm } from '../lib/localDistance';
+import { estimateLocalDistanceKm, estimateDistanceByGsiKm } from '../lib/localDistance';
 import { scrollToFirstVisibleInvalid } from '../lib/dom';
 import { DevTestBar, OptionBlock } from '../components/ui';
 
@@ -107,6 +107,14 @@ export function SimulatorPage({
     if (localKm !== null) {
       update({ distance: String(localKm) });
       setDistanceMessage(`距離を自動で入れました：約${localKm}km（地図上の目安です）。違うときは下で直せます`);
+      setIsDistanceFetching(false);
+      return;
+    }
+    const gsiKm = await estimateDistanceByGsiKm(origin, destination);
+    if (lastFetchedKey.current !== key) return;
+    if (gsiKm !== null) {
+      update({ distance: String(gsiKm) });
+      setDistanceMessage(`距離を自動で入れました：約${gsiKm}km（地図上の目安です）。違うときは下で直せます`);
       setIsDistanceFetching(false);
       return;
     }
