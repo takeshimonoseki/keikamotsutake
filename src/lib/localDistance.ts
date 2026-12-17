@@ -60,3 +60,32 @@ export function estimateLocalDistanceKm(origin: string, destination: string): nu
   const km = Math.ceil(straightKm(a, b) * 1.3);
   return Math.max(km, 5); // 同じ市内などは5kmを目安にする
 }
+
+type GsiFeature = { geometry?: { coordinates?: [number, number] } };
+
+/** 国土地理院の住所検索（無料・鍵なし）で住所の位置を調べる。見つからなければ null */
+async function gsiPoint(text: string): Promise<[number, number] | null> {
+  const q = text.replace(/\s/g, '');
+  if (!q) return null;
+  const res = await fetch(
+    `https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(q)}`,
+    { method: 'GET', mode: 'cors', credentials: 'omit' }
+  );
+  if (!res.ok) return null;
+  const list = (await res.json()) as GsiFeature[];
+  const c = Array.isArray(list) ? list[0]?.geometry?.coordinates : undefined;
+  if (!c || c.length < 2) return null;
+  return [Number(c[1]), Number(c[0])]; // [緯度, 経度]
+}
+
+/** 一覧にない地名でも、国土地理院の住所検索で道のりの目安（km）を出す。出せなければ null */
+export async function estimateDistanceByGsiKm(origin: string, destination: string): Promise<number | null> {
+  try {
+    const [a, b] = await Promise.all([gsiPoint(origin), gsiPoint(destination)]);
+    if (!a || !b) return null;
+    const km = Math.ceil(straightKm(a, b) * 1.3);
+    return Math.max(km, 5);
+  } catch {
+    return null;
+  }
+}
