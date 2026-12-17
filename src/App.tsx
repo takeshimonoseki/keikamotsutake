@@ -145,7 +145,7 @@ function getTitleFromView(view: ViewState) {
     case 'consult-delivery-order':
       return '配送依頼フォーム | 軽貨物TAKE';
     case 'register':
-      return '協力ドライバー募集・登録 | 軽貨物TAKE';
+      return '山口・北九州の軽貨物 委託ドライバー募集（黒ナンバー）| 軽貨物TAKE';
     case 'pre-open':
       return '黒ナンバー前の相談 | 軽貨物TAKE';
     case 'vehicle':
@@ -537,6 +537,9 @@ export default function App() {
           </button>
           <a href="/keikamotsutake/sct/" className="hover:text-slate-600 underline">
             特定商取引法に基づく表記
+          </a>
+          <a href="/keikamotsutake/faq/" className="hover:text-slate-600 underline">
+            よくある質問
           </a>
           <button type="button" onClick={() => setView('notice')} className="hover:text-slate-600 underline">
             ご利用上の注意
