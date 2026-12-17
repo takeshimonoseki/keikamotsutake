@@ -538,6 +538,9 @@ export default function App() {
           <a href="/keikamotsutake/sct/" className="hover:text-slate-600 underline">
             特定商取引法に基づく表記
           </a>
+          <a href="/keikamotsutake/faq/" className="hover:text-slate-600 underline">
+            よくある質問
+          </a>
           <button type="button" onClick={() => setView('notice')} className="hover:text-slate-600 underline">
             ご利用上の注意
           </button>
