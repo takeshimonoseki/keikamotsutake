@@ -1,10 +1,10 @@
 // 運賃計算器ページ
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, Info, MapPin, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, Info, MapPin, Zap } from 'lucide-react';
 import type { ViewState } from '../types';
 import type { SimulatorInput } from '../types';
-import { COMMON_ROUTES } from '../constants';
+import { COMMON_ROUTES, QUICK_PLACES } from '../constants';
 import {
   defaultSimulatorInput,
   calculateFareBreakdown,
@@ -49,38 +49,44 @@ export function SimulatorPage({
     update({ distance: String(next) });
   };
 
-  const fetchDistanceFromAddress = async () => {
-    if (!simulatorInput.origin.trim() || !simulatorInput.destination.trim()) {
-      alert('集荷先と納品先を入力してください。');
-      return;
-    }
-
+  // 集荷先と納品先がそろったら、ボタンなしで距離を自動計算する
+  const lastFetchedKey = useRef('');
+  const fetchDistanceFromAddress = async (origin: string, destination: string) => {
+    const key = `${origin.trim()}→${destination.trim()}`;
+    lastFetchedKey.current = key;
     setIsDistanceFetching(true);
     setDistanceMessage('');
     setDistanceError('');
-
     try {
-      const result = await fetchDistanceEstimate(
-        simulatorInput.origin,
-        simulatorInput.destination
-      );
-
+      const result = await fetchDistanceEstimate(origin, destination);
+      if (lastFetchedKey.current !== key) return;
       update({ distance: String(result.billing_distance_km) });
-
       setDistanceMessage(
-        `自動取得: ${result.distance_km}km / 入力距離 ${result.billing_distance_km}km${
-          result.duration_text ? ` / 約${result.duration_text}` : ''
-        }`
+        `距離を自動で入れました：約${result.billing_distance_km}km${
+          result.duration_text ? `（車で約${result.duration_text}）` : ''
+        }。違うときは下で直せます`
       );
-    } catch (error) {
-      setDistanceError(
-        error instanceof Error
-          ? error.message
-          : '距離の自動取得に失敗しました。距離を手入力してください。'
-      );
+    } catch {
+      if (lastFetchedKey.current !== key) return;
+      setDistanceError('距離を自動で出せませんでした。下の欄にだいたいの距離を入れてください。');
     } finally {
-      setIsDistanceFetching(false);
+      if (lastFetchedKey.current === key) setIsDistanceFetching(false);
     }
+  };
+
+  useEffect(() => {
+    const origin = simulatorInput.origin.trim();
+    const destination = simulatorInput.destination.trim();
+    if (origin.length < 3 || destination.length < 3) return;
+    const key = `${origin}→${destination}`;
+    if (key === lastFetchedKey.current) return;
+    const timer = window.setTimeout(() => fetchDistanceFromAddress(origin, destination), 1000);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [simulatorInput.origin, simulatorInput.destination]);
+
+  const swapPlaces = () => {
+    update({ origin: simulatorInput.destination, destination: simulatorInput.origin });
   };
 
   const fillTestData = () => {
@@ -131,7 +137,7 @@ export function SimulatorPage({
 
   const getCurrentLocation = () => {
     if (!navigator.geolocation) {
-      alert('お使いのブラウザは位置情報に対応していません。');
+      setDistanceError('この端末では現在地を使えません。住所を入力してください。');
       return;
     }
     setIsLocating(true);
@@ -146,16 +152,16 @@ export function SimulatorPage({
           if (loc) {
             update({ origin: `${loc.prefecture}${loc.city}${loc.town}` });
           } else {
-            alert('現在地の住所が見つかりませんでした。');
+            setDistanceError('現在地の住所が見つかりませんでした。住所を入力してください。');
           }
         } catch {
-          alert('現在地の取得に失敗しました。');
+          setDistanceError('現在地を取れませんでした。住所を入力してください。');
         } finally {
           setIsLocating(false);
         }
       },
       () => {
-        alert('位置情報の取得を許可してください。');
+        setDistanceError('位置情報の利用が許可されていません。住所を入力してください。');
         setIsLocating(false);
       }
     );
@@ -210,19 +216,26 @@ export function SimulatorPage({
         <DevTestBar onFill={fillTestData} />
 
         <div className="space-y-6">
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="space-y-3">
+            <p className="text-xs font-bold text-slate-500">
+              地名のボタンを押すか、住所を入れてください。町名までで大丈夫です。2つそろうと距離が自動で入ります。
+            </p>
             <div>
-              <label className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-2">
-                集荷先
+              <label htmlFor="sim-origin" className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-2">
+                集荷先（荷物を積む場所）
                 <span className="bg-red-50 text-red-500 text-[10px] px-2 py-0.5 rounded font-bold border border-red-100">必須</span>
               </label>
               <div className="flex gap-2">
                 <input
+                  id="sim-origin"
                   type="text"
+                  list="sim-place-list"
+                  autoComplete="off"
+                  enterKeyHint="next"
                   value={simulatorInput.origin}
                   onChange={(e) => update({ origin: e.target.value })}
-                  placeholder="例：山口県下関市〇〇"
-                  className={`flex-1 p-3 rounded-xl border outline-none ${
+                  placeholder="例：下関市長府"
+                  className={`flex-1 min-w-0 p-3 text-base rounded-xl border outline-none ${
                     invalidOrigin
                       ? 'border-red-500 bg-red-50/50 simulator-invalid-field'
                       : 'border-slate-200 focus:border-[#52a285]'
@@ -232,68 +245,112 @@ export function SimulatorPage({
                   type="button"
                   onClick={getCurrentLocation}
                   disabled={isLocating}
-                  className="bg-slate-100 text-slate-600 px-3 rounded-xl hover:bg-slate-200 transition-colors flex items-center gap-1 text-xs font-bold"
+                  className="shrink-0 bg-slate-100 text-slate-600 px-3 rounded-xl hover:bg-slate-200 transition-colors flex items-center gap-1 text-xs font-bold"
                 >
                   <MapPin size={14} />
                   {isLocating ? '取得中' : '現在地'}
                 </button>
               </div>
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {QUICK_PLACES.map((place) => (
+                  <button
+                    key={place.label}
+                    type="button"
+                    onClick={() => update({ origin: place.value })}
+                    className={`text-xs font-bold px-2.5 py-1.5 rounded-lg border transition-all ${
+                      simulatorInput.origin === place.value
+                        ? 'bg-[#52a285] text-white border-[#52a285]'
+                        : 'bg-white text-slate-600 border-slate-200 hover:border-[#52a285]'
+                    }`}
+                  >
+                    {place.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={swapPlaces}
+                className="flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-[#52a285] px-3 py-1 rounded-full border border-slate-200 bg-white"
+              >
+                <ArrowUpDown size={14} /> 集荷先と納品先を入れかえる
+              </button>
             </div>
             <div>
-              <label className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-2">
-                納品先
+              <label htmlFor="sim-destination" className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-2">
+                納品先（荷物を届ける場所）
                 <span className="bg-red-50 text-red-500 text-[10px] px-2 py-0.5 rounded font-bold border border-red-100">必須</span>
               </label>
-              <input
-                type="text"
-                value={simulatorInput.destination}
-                onChange={(e) => update({ destination: e.target.value })}
-                placeholder="例：福岡県福岡市〇〇"
-                className={`w-full p-3 rounded-xl border outline-none ${
-                  invalidDestination
-                    ? 'border-red-500 bg-red-50/50 simulator-invalid-field'
-                    : 'border-slate-200 focus:border-[#52a285]'
-                }`}
-              />
+              <div className="flex gap-2">
+                <input
+                  id="sim-destination"
+                  type="text"
+                  list="sim-place-list"
+                  autoComplete="off"
+                  enterKeyHint="next"
+                  value={simulatorInput.destination}
+                  onChange={(e) => update({ destination: e.target.value })}
+                  placeholder="例：北九州市小倉北区"
+                  className={`flex-1 min-w-0 p-3 text-base rounded-xl border outline-none ${
+                    invalidDestination
+                      ? 'border-red-500 bg-red-50/50 simulator-invalid-field'
+                      : 'border-slate-200 focus:border-[#52a285]'
+                  }`}
+                />
+              </div>
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {QUICK_PLACES.map((place) => (
+                  <button
+                    key={place.label}
+                    type="button"
+                    onClick={() => update({ destination: place.value })}
+                    className={`text-xs font-bold px-2.5 py-1.5 rounded-lg border transition-all ${
+                      simulatorInput.destination === place.value
+                        ? 'bg-[#52a285] text-white border-[#52a285]'
+                        : 'bg-white text-slate-600 border-slate-200 hover:border-[#52a285]'
+                    }`}
+                  >
+                    {place.label}
+                  </button>
+                ))}
+              </div>
             </div>
+            <datalist id="sim-place-list">
+              {QUICK_PLACES.flatMap((place) => place.suggestions).map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
           </div>
 
           <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100">
             <div className="mb-3">
-              <label className="flex items-center gap-2 text-sm font-bold text-blue-900 mb-2">
+              <label htmlFor="sim-distance" className="flex items-center gap-2 text-sm font-bold text-blue-900 mb-2">
                 距離（km）
                 <span className="bg-red-50 text-red-500 text-[10px] px-2 py-0.5 rounded font-bold border border-red-100">必須</span>
               </label>
-              <p className="text-xs font-bold text-blue-700 mb-3">
-                集荷先と納品先を入力したら、まず下のボタンで距離を計算してください。
-              </p>
-              <button
-                type="button"
-                onClick={fetchDistanceFromAddress}
-                disabled={isDistanceFetching}
-                className="w-full min-h-[52px] text-base font-black text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed flex items-center justify-center gap-2 px-5 py-3 rounded-2xl shadow-sm transition-all active:scale-[0.98]"
-              >
-                <Zap size={18} />
-                {isDistanceFetching ? '距離を計算中...' : '住所から距離を計算する'}
-              </button>
-              <div className="mt-2 text-right">
-                <a
-                  href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(
-                    simulatorInput.origin
-                  )}&destination=${encodeURIComponent(simulatorInput.destination)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[11px] font-bold text-blue-500 hover:text-blue-700 underline"
-                  onClick={(e) => {
-                    if (!simulatorInput.origin || !simulatorInput.destination) {
-                      e.preventDefault();
-                      alert('集荷先と納品先を入力してください。');
-                    }
-                  }}
-                >
-                  Googleマップで確認する ↗
-                </a>
-              </div>
+              {isDistanceFetching && (
+                <p className="text-xs font-bold text-blue-700 mb-2">距離を計算しています…</p>
+              )}
+              {!isDistanceFetching && !distanceMessage && !distanceError && (
+                <p className="text-xs font-bold text-blue-700 mb-2">
+                  集荷先と納品先を入れると、ここに距離が自動で入ります。料金はすぐ上と下に出ます。
+                </p>
+              )}
+              {simulatorInput.origin.trim() && simulatorInput.destination.trim() && (
+                <div className="mb-2 text-right">
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(
+                      simulatorInput.origin
+                    )}&destination=${encodeURIComponent(simulatorInput.destination)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] font-bold text-blue-500 hover:text-blue-700 underline"
+                  >
+                    Googleマップで道のりを見る ↗
+                  </a>
+                </div>
+              )}
             </div>
             {distanceMessage && (
               <p className="text-xs font-bold text-emerald-700 mb-3">{distanceMessage}</p>
@@ -321,10 +378,11 @@ export function SimulatorPage({
             </div>
             <div className="relative">
               <input
+                id="sim-distance"
                 type="number"
                 min={0}
                 step={1}
-                inputMode="numeric"
+                inputMode="decimal"
                 value={simulatorInput.distance}
                 onChange={(e) => update({ distance: e.target.value })}
                 placeholder="例：15"
@@ -507,14 +565,7 @@ export function SimulatorPage({
           )}
         </div>
 
-        <div className="grid md:grid-cols-2 gap-4 mt-6">
-          <button
-            type="button"
-            onClick={() => handleProceed('consult-delivery-estimate')}
-            className="w-full bg-slate-800 text-white font-black py-5 rounded-2xl hover:bg-slate-900 transition-all shadow-lg text-lg"
-          >
-            この内容で見積依頼する
-          </button>
+        <div className="mt-6">
           <button
             type="button"
             onClick={() => handleProceed('consult-delivery-order')}
@@ -522,6 +573,15 @@ export function SimulatorPage({
           >
             この内容で依頼する
           </button>
+          <p className="text-center mt-3">
+            <button
+              type="button"
+              onClick={() => handleProceed('consult-delivery-estimate')}
+              className="text-sm font-bold text-slate-500 underline hover:text-slate-800"
+            >
+              まずは見積もりだけ頼む
+            </button>
+          </p>
         </div>
         {showErrors && !requiredOk && (
           <p className="text-xs text-red-500 font-bold mt-4 flex items-center gap-1">
