@@ -154,15 +154,32 @@ export function RegisterPage({ setView }: { setView: SetView }) {
 
       <div className="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
         <div className="flex items-center gap-2 mb-4">
-          <span className="bg-[#e6f0ec] text-[#3d7a64] text-xs px-2 py-1 rounded font-bold">下関の協力ドライバー募集・登録</span>
+          <span className="bg-[#e6f0ec] text-[#3d7a64] text-xs px-2 py-1 rounded font-bold">委託ドライバー募集（黒ナンバー）</span>
           <span className="text-slate-500 text-xs flex items-center gap-1">
             <Info size={14} /> 送信に少し時間がかかる場合があります
           </span>
         </div>
-        <h1 className="text-2xl md:text-3xl font-bold text-slate-800 mb-4">下関の協力ドライバー募集・登録フォーム</h1>
-        <p className="text-slate-600 text-sm">
-          下関中心の軽貨物案件に向けた協力ドライバー募集ページです。登録してもサイト上に個人を公開せず、
-          審査のうえ案件に応じて運営よりご連絡します。
+        <h1 className="text-2xl md:text-3xl font-bold text-slate-800 mb-4">山口・北九州の軽貨物 委託ドライバー募集</h1>
+        <p className="text-slate-600 text-sm mb-5">
+          下関市を拠点に、山口県・北九州・福岡の配送を一緒に担ってくれる軽貨物ドライバー（黒ナンバー）を探しています。
+          登録してもサイト上に個人を公開することはありません。案件に合わせて運営からご連絡します。
+        </p>
+        <div className="grid gap-3 sm:grid-cols-3 text-sm">
+          <div className="rounded-xl bg-slate-50 p-4">
+            <p className="font-bold text-slate-800 mb-1">エリア</p>
+            <p className="text-slate-600">山口県（下関中心）・北九州・福岡</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-4">
+            <p className="font-bold text-slate-800 mb-1">仕事の中身</p>
+            <p className="text-slate-600">小口配送・家具や家電の運搬・小さな引越しなど、スポットの配送</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-4">
+            <p className="font-bold text-slate-800 mb-1">働き方</p>
+            <p className="text-slate-600">業務委託。空いた日だけ・副業でも相談できます。登録は無料</p>
+          </div>
+        </div>
+        <p className="text-slate-500 text-xs mt-4">
+          黒ナンバーをまだ取っていない方や、開業前の方の相談も受け付けています。
         </p>
       </div>
 
