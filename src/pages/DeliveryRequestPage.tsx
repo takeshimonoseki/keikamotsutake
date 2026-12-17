@@ -4,7 +4,8 @@ import { motion } from 'motion/react';
 import { ArrowLeft, CheckCircle2, Info, MessageCircle, Send, ShieldCheck } from 'lucide-react';
 import type { ViewState } from '../types';
 import type { SimulatorInput, DeliveryFormData } from '../types';
-import { SITE_NAME, LINE_FRIEND_ADD_URL, LINE_QR_URL, LINE_ACCOUNT_NAME } from '../constants';
+import { SITE_NAME, LINE_FRIEND_ADD_URL, LINE_QR_URL, LINE_ACCOUNT_NAME, INTAKE_PAUSED } from '../constants';
+import IntakePausedNotice from '../components/IntakePausedNotice';
 import {
   calculateFare,
   getOptionsSummary,
@@ -104,6 +105,7 @@ export function DeliveryRequestPage({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (INTAKE_PAUSED) return;
     setShowErrors(true);
     if (!isValid) {
       scrollToFirstVisibleInvalid();
@@ -198,6 +200,7 @@ export function DeliveryRequestPage({
           </div>
         </div>
 
+        <IntakePausedNotice />
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid md:grid-cols-2 gap-4">
             <FormInput
@@ -278,10 +281,12 @@ export function DeliveryRequestPage({
 
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || INTAKE_PAUSED}
             className="w-full bg-[#52a285] text-white font-black py-5 rounded-2xl hover:bg-[#3d7a64] transition-all shadow-lg shadow-emerald-100 text-lg flex justify-center items-center gap-2 disabled:bg-slate-300"
           >
-            {isSubmitting ? (
+            {INTAKE_PAUSED ? (
+              '受付休止中のため送信できません'
+            ) : isSubmitting ? (
               <>
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 送信中...
