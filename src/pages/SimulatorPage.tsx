@@ -13,6 +13,7 @@ import {
   fetchDistanceEstimate,
   isOutOfServiceArea
 } from '../lib/helpers';
+import { estimateLocalDistanceKm } from '../lib/localDistance';
 import { scrollToFirstVisibleInvalid } from '../lib/dom';
 import { DevTestBar, OptionBlock } from '../components/ui';
 
@@ -102,6 +103,13 @@ export function SimulatorPage({
     setIsDistanceFetching(true);
     setDistanceMessage('');
     setDistanceError('');
+    const localKm = estimateLocalDistanceKm(origin, destination);
+    if (localKm !== null) {
+      update({ distance: String(localKm) });
+      setDistanceMessage(`距離を自動で入れました：約${localKm}km（地図上の目安です）。違うときは下で直せます`);
+      setIsDistanceFetching(false);
+      return;
+    }
     try {
       const result = await fetchDistanceEstimate(origin, destination);
       if (lastFetchedKey.current !== key) return;
@@ -113,7 +121,7 @@ export function SimulatorPage({
       );
     } catch {
       if (lastFetchedKey.current !== key) return;
-      setDistanceError('距離を自動で出せませんでした。下の欄にだいたいの距離を入れてください。');
+      setDistanceError('この地名では距離を自動で出せませんでした。下の欄にだいたいの距離を入れてください。');
     } finally {
       if (lastFetchedKey.current === key) setIsDistanceFetching(false);
     }
