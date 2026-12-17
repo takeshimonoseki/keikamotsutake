@@ -13,7 +13,8 @@ import {
   generateReceiptNo,
   generateCorrelationId,
   generateIdempotencyKey,
-  isMobileDevice
+  isMobileDevice,
+  buildLineMessageUrl
 } from '../lib/helpers';
 import { scrollToFirstVisibleInvalid } from '../lib/dom';
 import { FormInput, SummaryItem, Modal, Badge, DevTestBar } from '../components/ui';
@@ -41,6 +42,7 @@ export function DeliveryRequestPage({
   const [contactPref, setContactPref] = useState<'' | '電話' | 'メール' | 'LINE'>('');
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [receiptNo, setReceiptNo] = useState('');
+  const [lineFallbackUrl, setLineFallbackUrl] = useState('');
   const [showPrivacyPolicy, setShowPrivacyPolicy] = useState(false);
 
   const fare = useMemo(() => calculateFare(simulatorInput), [simulatorInput]);
@@ -141,6 +143,21 @@ export function DeliveryRequestPage({
         speedType: simulatorInput.speedType,
         options: getOptionsSummary(simulatorInput)
       };
+      setLineFallbackUrl(
+        buildLineMessageUrl([
+          '【軽貨物TAKE】配送の相談です',
+          ['お名前', formData.name],
+          ['連絡先', [formData.phone, formData.email].filter(Boolean).join(' / ')],
+          ['連絡方法の希望', contactPref],
+          ['出発', simulatorInput.origin],
+          ['到着', simulatorInput.destination],
+          ['距離', simulatorInput.distance ? `${simulatorInput.distance}km` : ''],
+          ['荷物', [simulatorInput.cargoSize, simulatorInput.cargoDetail].filter(Boolean).join(' ')],
+          ['希望日', simulatorInput.preferredDate],
+          ['概算', fare ? `${fare}円` : ''],
+          ['メモ', simulatorInput.memo]
+        ])
+      );
       await submitToGas(payload);
       setReceiptNo(newReceiptNo);
       setSubmitStatus('success');
@@ -287,10 +304,11 @@ export function DeliveryRequestPage({
             ) : (
               <>
                 <Send size={20} />
-                {mode === 'estimate' ? 'この内容で見積依頼する' : 'この内容で依頼する'}
+                {mode === 'estimate' ? 'この内容で見積もりを頼む（無料）' : 'この内容で申し込む（無料）'}
               </>
             )}
           </button>
+          <p className="text-center text-sm font-bold text-slate-600">送っても、まだ依頼は確定しません。料金と日にちをご連絡して、OKをいただいてから決まります。</p>
           {showErrors && !isValid && (
             <p className="text-xs text-red-500 font-bold flex items-center gap-1">
               <Info size={12} />
@@ -351,8 +369,11 @@ export function DeliveryRequestPage({
             <CheckCircle2 size={32} />
           </div>
           <h3 className="text-xl font-bold text-slate-800 mb-2">
-            {mode === 'estimate' ? '見積依頼を送信しました' : '正式依頼を送信しました'}
+            {mode === 'estimate' ? '見積もりの依頼を受け付けました' : 'お申し込みを受け付けました'}
           </h3>
+          <p className="mb-3 rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-800">
+            まだ確定ではありません。料金と日にちをご連絡しますので、OKをいただいてから決まります。
+          </p>
           <p className="text-slate-600 mb-4 text-sm">
             受付番号は送信時の見込みです。受付の確定は受信メールまたは運営側の記録でご確認ください。ご連絡は原則メールです。LINEは補助です。
           </p>
@@ -408,8 +429,21 @@ export function DeliveryRequestPage({
           <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
             <Info size={32} />
           </div>
-          <h3 className="text-xl font-bold text-slate-800 mb-2">送信エラー</h3>
-          <p className="text-slate-600 mb-6 text-sm">通信状況をご確認のうえ、もう一度お試しください。</p>
+          <h3 className="text-xl font-bold text-slate-800 mb-2">送信できませんでした</h3>
+          <p className="text-slate-600 mb-4 text-sm">
+            下のボタンを押すと、入力した内容が入った状態でLINEが開きます。そのまま送信を押してください。
+          </p>
+          {lineFallbackUrl && (
+            <a
+              href={lineFallbackUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mb-3 block w-full bg-[#06C755] text-white font-bold py-3 rounded-xl hover:bg-[#05b34c] transition-colors text-center"
+            >
+              LINEで送る
+            </a>
+          )}
+          <p className="text-xs text-slate-500 mb-4">パソコンの場合は、表示されるQRコードをスマホで読み取ってください。</p>
           <button
             type="button"
             onClick={() => setSubmitStatus('idle')}
