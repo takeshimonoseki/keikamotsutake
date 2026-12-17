@@ -117,13 +117,12 @@ export function SimulatorPage({
     simulatorInput.origin.trim() &&
     simulatorInput.destination.trim() &&
     simulatorInput.distance.trim() &&
-    simulatorInput.cargoDetail.trim() &&
     simulatorInput.preferredDate.trim();
 
   const invalidOrigin = showErrors && !simulatorInput.origin.trim();
   const invalidDestination = showErrors && !simulatorInput.destination.trim();
   const invalidDistance = showErrors && !simulatorInput.distance.trim();
-  const invalidCargoDetail = showErrors && !simulatorInput.cargoDetail.trim();
+  const invalidCargoDetail = false;
   const invalidPreferredDate = showErrors && !simulatorInput.preferredDate.trim();
 
   const handleProceed = (nextView: ViewState) => {
@@ -452,8 +451,7 @@ export function SimulatorPage({
 
           <div>
             <label className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-2">
-              荷物内容
-              <span className="bg-red-50 text-red-500 text-[10px] px-2 py-0.5 rounded font-bold border border-red-100">必須</span>
+              荷物内容（任意・わかる範囲で）
             </label>
             <textarea
               rows={3}
