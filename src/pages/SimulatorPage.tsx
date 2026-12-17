@@ -602,7 +602,7 @@ export function SimulatorPage({
           <p className="text-xs font-bold text-slate-400 mb-2">概算見積額（税込・入力に応じて更新）</p>
           {outOfArea ? (
             <p className="text-sm font-bold text-amber-300">
-              対応エリア（山口県・福岡県）の外なので、出張料金を上乗せしてご相談します。このまま「この内容で依頼する」で送ってください。
+              対応エリア（山口県・福岡県）の外なので、出張料金を上乗せしてご相談します。このまま「この内容で申し込む」で送ってください。
             </p>
           ) : canShowFareEstimate ? (
             <>
@@ -632,8 +632,9 @@ export function SimulatorPage({
             onClick={() => handleProceed('consult-delivery-order')}
             className="w-full bg-[#52a285] text-white font-black py-5 rounded-2xl hover:bg-[#3d7a64] transition-all shadow-lg shadow-emerald-100 text-lg"
           >
-            この内容で依頼する
+            この内容で申し込む（無料）
           </button>
+          <p className="mt-3 text-center text-sm font-bold text-slate-600">送っても、まだ依頼は確定しません。料金と日にちをご連絡して、OKをいただいてから決まります。</p>
           <p className="text-center mt-3">
             <button
               type="button"

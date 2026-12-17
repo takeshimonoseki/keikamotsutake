@@ -6,6 +6,8 @@ import lineQrTake from './assets/line-qr-take.png';
 export const SITE_NAME = '軽貨物TAKE';
 export const LINE_ACCOUNT_NAME = '軽貨物TAKE';
 export const LINE_FRIEND_ADD_URL = 'https://lin.ee/S0eHL2o';
+/** 公式LINEのベーシックID（送信に失敗したとき、内容入りでトークを開くのに使う） */
+export const LINE_BASIC_ID = '@822ashrr';
 export const LINE_QR_URL = lineQrTake;
 export const HERO_BG_URL = heroKanmonTake;
 export const LOGO_IMAGE_URL = logoTakeCircle;

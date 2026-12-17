@@ -6,7 +6,7 @@ import type {
   VehicleConsultFormData,
   VehicleConsultKind
 } from '../types';
-import { GAS_URL } from '../constants';
+import { GAS_URL, LINE_BASIC_ID } from '../constants';
 
 // --- LocalStorage ---
 export function loadLocalStorage<T>(key: string, fallback: T): T {
@@ -461,4 +461,15 @@ export function isOutOfServiceArea(address: string, servicePrefs: string[]): boo
   const found = ALL_PREFS.find((pref) => text.startsWith(pref) || text.includes(`${pref}県`) || text.includes(`${pref}府`) || text.includes(`${pref}都`) || (pref === '北海道' && text.includes(pref)));
   if (!found) return false;
   return !servicePrefs.some((servicePref) => servicePref.startsWith(found));
+}
+
+
+/** 公式LINEのトークを、文章が入った状態で開くURL（お客さんは送信を押すだけ） */
+export function buildLineMessageUrl(lines: Array<string | [string, unknown]>): string {
+  const text = lines
+    .map((l) => (Array.isArray(l) ? (l[1] !== '' && l[1] != null ? `${l[0]}：${l[1]}` : '') : l))
+    .filter(Boolean)
+    .join('\n');
+  const trimmed = text.length > 900 ? `${text.slice(0, 900)}…` : text;
+  return `https://line.me/R/oaMessage/${encodeURIComponent(LINE_BASIC_ID)}/?${encodeURIComponent(trimmed)}`;
 }

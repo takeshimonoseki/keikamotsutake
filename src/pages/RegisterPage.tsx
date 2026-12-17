@@ -21,7 +21,8 @@ import {
   generateReceiptNo,
   generateCorrelationId,
   generateIdempotencyKey,
-  isMobileDevice
+  isMobileDevice,
+  buildLineMessageUrl
 } from '../lib/helpers';
 import { scrollToFirstVisibleInvalid } from '../lib/dom';
 import { SectionCard, FormInput, Modal, DevTestBar } from '../components/ui';
@@ -113,9 +114,7 @@ export function RegisterPage({ setView }: { setView: SetView }) {
       window.scrollTo(0, 0);
     } catch (error) {
       console.error(error);
-      setSubmitError(
-        '送信に失敗しました。入力内容はこのまま残っています。ページを閉じず、そのままもう一度送ってください。'
-      );
+      setSubmitError('送信できませんでした。下の緑のボタンを押すと、入力した内容が入った状態でLINEが開きます。そのまま送信を押してください。');
     } finally {
       setIsSubmitting(false);
     }
@@ -173,6 +172,23 @@ export function RegisterPage({ setView }: { setView: SetView }) {
             <div>
               <p className="font-bold mb-1">送信エラー</p>
               <p>{submitError}</p>
+              <a
+                href={buildLineMessageUrl([
+                  '【軽貨物TAKE】協力ドライバー登録希望です',
+                  ['お名前', formData.name],
+                  ['LINE ID', formData.lineId],
+                  ['電話', formData.phone],
+                  ['市町村', formData.city],
+                  ['できること', formData.skills.join('、')],
+                  ['黒ナンバー', formData.blackPlate],
+                  ['メモ', formData.notes]
+                ])}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-block rounded-xl bg-[#06C755] px-5 py-3 font-bold text-white hover:bg-[#05b34c]"
+              >
+                LINEで送る
+              </a>
             </div>
           </div>
         </div>
