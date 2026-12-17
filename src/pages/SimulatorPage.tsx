@@ -624,13 +624,13 @@ export function SimulatorPage({
                 ))}
               </ul>
               <p className="text-[10px] text-slate-400 leading-relaxed">
-                合計は100円単位です。高速道路代・駐車場代は実費で別途いただきます。
+                合計は100円単位です。12月29日〜1月3日は10%増しです（希望日時から自動で計算）。高速道路代・駐車場代は実費で別途いただきます。
                 <br />
                 ※実際の荷物量や現地状況により変動する場合があります
               </p>
             </>
           ) : (
-            <p className="text-sm font-bold text-slate-300">距離を入力すると概算料金が表示されます（最低料金 ¥4,000）</p>
+            <p className="text-sm font-bold text-slate-300">距離を入力すると概算料金が表示されます（最低料金 ¥4,000。12月29日〜1月3日は10%増し）</p>
           )}
         </div>
 

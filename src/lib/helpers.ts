@@ -111,8 +111,18 @@ export const FARE_TABLE = {
   walk: { '20': 0, '50': 1000, '100': 2000 } as Record<string, number>,
   waitPer20Min: 1000,
   extraWorker: 8000,
-  speed: { 通常便: 1, お急ぎ便: 1.2, 超特急便: 1.4 } as Record<SimulatorInput['speedType'], number>
+  speed: { 通常便: 1, お急ぎ便: 1.2, 超特急便: 1.4 } as Record<SimulatorInput['speedType'], number>,
+  newYear: { rate: 0.1, label: '年末年始割増（12/29〜1/3・10%増し）' } // 12月29日〜1月3日
 };
+
+/** 希望日（YYYY-MM-DD…）が12月29日〜1月3日なら true。日付がなければ false */
+export function isNewYearPeriod(dateText: string): boolean {
+  const m = /^\d{4}-(\d{2})-(\d{2})/.exec((dateText || '').trim());
+  if (!m) return false;
+  const month = Number(m[1]);
+  const day = Number(m[2]);
+  return (month === 12 && day >= 29) || (month === 1 && day <= 3);
+}
 
 export type FareLine = { label: string; amount: number };
 
@@ -167,6 +177,12 @@ export function calculateFareBreakdown(input: SimulatorInput): { lines: FareLine
   if (rate > 1) {
     const extra = total * (rate - 1);
     lines.push({ label: `${input.speedType}（${Math.round((rate - 1) * 100)}%増し）`, amount: extra });
+    total += extra;
+  }
+
+  if (isNewYearPeriod(input.preferredDate)) {
+    const extra = total * t.newYear.rate;
+    lines.push({ label: t.newYear.label, amount: extra });
     total += extra;
   }
 
