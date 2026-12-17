@@ -4,18 +4,60 @@ import { motion } from 'motion/react';
 import { ArrowLeft, ArrowUpDown, Info, MapPin, Zap } from 'lucide-react';
 import type { ViewState } from '../types';
 import type { SimulatorInput } from '../types';
-import { COMMON_ROUTES, QUICK_PLACES } from '../constants';
+import { COMMON_ROUTES, PLACE_SUGGESTIONS, QUICK_PLACES, SERVICE_AREAS } from '../constants';
 import {
   defaultSimulatorInput,
   calculateFareBreakdown,
   loadLocalStorage,
   saveLocalStorage,
-  fetchDistanceEstimate
+  fetchDistanceEstimate,
+  isOutOfServiceArea
 } from '../lib/helpers';
 import { scrollToFirstVisibleInvalid } from '../lib/dom';
 import { DevTestBar, OptionBlock } from '../components/ui';
 
 type SetView = (view: ViewState) => void;
+
+const SERVICE_PREFS = SERVICE_AREAS.map((area) => area.pref);
+
+/** 県→市町村の順に選ぶ（入力しなくても選べる） */
+function AreaPicker({ onPick }: { onPick: (value: string) => void }) {
+  const [pref, setPref] = useState('');
+  const area = SERVICE_AREAS.find((item) => item.pref === pref);
+  const selectClass =
+    'min-w-0 flex-1 p-2.5 text-sm font-bold rounded-xl border border-slate-200 bg-white outline-none focus:border-[#52a285]';
+  return (
+    <div className="flex gap-2 mt-2">
+      <select aria-label="県を選ぶ" value={pref} onChange={(e) => setPref(e.target.value)} className={selectClass}>
+        <option value="">県から選ぶ</option>
+        {SERVICE_AREAS.map((item) => (
+          <option key={item.pref} value={item.pref}>
+            {item.pref}
+          </option>
+        ))}
+        <option value="遠方">それ以外（出張・ご相談）</option>
+      </select>
+      {area && (
+        <select
+          aria-label="市町村を選ぶ"
+          value=""
+          onChange={(e) => e.target.value && onPick(`${area.pref}${e.target.value}`)}
+          className={selectClass}
+        >
+          <option value="">市町村を選ぶ</option>
+          {area.cities.map((city) => (
+            <option key={city} value={city}>
+              {city}
+            </option>
+          ))}
+        </select>
+      )}
+      {pref === '遠方' && (
+        <p className="flex-1 text-xs font-bold text-slate-500 self-center">住所を上に入れてください（県名から）</p>
+      )}
+    </div>
+  );
+}
 
 export function SimulatorPage({
   setView,
@@ -34,6 +76,9 @@ export function SimulatorPage({
 
   const fareResult = useMemo(() => calculateFareBreakdown(simulatorInput), [simulatorInput]);
   const fare = fareResult.total;
+  const outOfArea =
+    isOutOfServiceArea(simulatorInput.origin, SERVICE_PREFS) ||
+    isOutOfServiceArea(simulatorInput.destination, SERVICE_PREFS);
   const distanceKm = Number(simulatorInput.distance);
   const canShowFareEstimate =
     simulatorInput.distance.trim() !== '' && Number.isFinite(distanceKm) && distanceKm > 0;
@@ -185,7 +230,11 @@ export function SimulatorPage({
         aria-live="polite"
       >
         <p className="text-[11px] font-bold text-slate-500">概算料金</p>
-        {canShowFareEstimate ? (
+        {outOfArea ? (
+          <p className="text-sm font-bold text-amber-700 mt-0.5">
+            対応エリア（山口県・福岡県）の外なので、出張料金を上乗せしてご相談します。料金はご連絡のときにお伝えします
+          </p>
+        ) : canShowFareEstimate ? (
           <>
             <p className="text-2xl sm:text-3xl font-black text-[#52a285] leading-tight">
               {fare.toLocaleString()}円
@@ -266,6 +315,7 @@ export function SimulatorPage({
                   </button>
                 ))}
               </div>
+              <AreaPicker onPick={(value) => update({ origin: value })} />
             </div>
             <div className="flex justify-center">
               <button
@@ -314,9 +364,10 @@ export function SimulatorPage({
                   </button>
                 ))}
               </div>
+              <AreaPicker onPick={(value) => update({ destination: value })} />
             </div>
             <datalist id="sim-place-list">
-              {QUICK_PLACES.flatMap((place) => place.suggestions).map((name) => (
+              {PLACE_SUGGESTIONS.map((name) => (
                 <option key={name} value={name} />
               ))}
             </datalist>
@@ -541,7 +592,11 @@ export function SimulatorPage({
         <div className="mt-8 bg-slate-900 p-6 rounded-3xl text-center text-white shadow-2xl overflow-hidden relative">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-blue-500" />
           <p className="text-xs font-bold text-slate-400 mb-2">概算見積額（税込・入力に応じて更新）</p>
-          {canShowFareEstimate ? (
+          {outOfArea ? (
+            <p className="text-sm font-bold text-amber-300">
+              対応エリア（山口県・福岡県）の外なので、出張料金を上乗せしてご相談します。このまま「この内容で依頼する」で送ってください。
+            </p>
+          ) : canShowFareEstimate ? (
             <>
               <div className="text-4xl sm:text-5xl font-black text-emerald-400 mb-3">¥{fare.toLocaleString()}</div>
               <ul className="mx-auto max-w-sm text-left text-xs text-slate-300 space-y-1 mb-3">
