@@ -13,8 +13,6 @@ import {
   generateReceiptNo,
   generateCorrelationId,
   generateIdempotencyKey,
-  normalizeZip,
-  searchAddressByZip,
   isMobileDevice
 } from '../lib/helpers';
 import { scrollToFirstVisibleInvalid } from '../lib/dom';
@@ -38,6 +36,9 @@ export function DeliveryRequestPage({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [termsAgreed, setTermsAgreed] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
+  // 連絡先は1つだけ（@があればメール、なければ電話番号として扱う）。住所などは連絡がついてから聞く
+  const [contactText, setContactText] = useState(formData.email || formData.phone);
+  const [contactPref, setContactPref] = useState<'' | '電話' | 'メール' | 'LINE'>('');
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [receiptNo, setReceiptNo] = useState('');
   const [showPrivacyPolicy, setShowPrivacyPolicy] = useState(false);
@@ -58,28 +59,25 @@ export function DeliveryRequestPage({
     setShowErrors(false);
   };
 
-  const isValid =
-    formData.name.trim() &&
-    formData.email.trim() &&
-    formData.phone.trim() &&
-    formData.zipcode.trim() &&
-    formData.address.trim() &&
-    termsAgreed;
+  const contactTrimmed = contactText.trim();
+  const contactIsEmail = contactTrimmed.includes('@');
+  const contactOk = contactIsEmail
+    ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactTrimmed)
+    : contactTrimmed.replace(/[^0-9]/g, '').length >= 10;
+
+  const handleContactChange = (value: string) => {
+    setContactText(value);
+    const trimmed = value.trim();
+    setFormData((prev) =>
+      trimmed.includes('@')
+        ? { ...prev, email: trimmed, phone: '' }
+        : { ...prev, phone: trimmed.replace(/[^0-9]/g, ''), email: '' }
+    );
+  };
+
+  const isValid = contactOk && termsAgreed;
 
   const requestLabel = mode === 'estimate' ? '見積依頼' : '正式依頼';
-
-  const handleZipcodeChange = async (value: string) => {
-    const zip = normalizeZip(value);
-    setFormData((prev) => ({ ...prev, zipcode: zip }));
-    if (zip.length === 7) {
-      try {
-        const address = await searchAddressByZip(zip);
-        if (address) setFormData((prev) => ({ ...prev, address }));
-      } catch {
-        // no-op
-      }
-    }
-  };
 
   const summaryText = useMemo(
     () =>
@@ -136,7 +134,9 @@ export function DeliveryRequestPage({
         cargoSize: simulatorInput.cargoSize,
         cargoDetail: simulatorInput.cargoDetail,
         preferredDate: simulatorInput.preferredDate,
-        memo: simulatorInput.memo,
+        memo: [contactPref ? `【連絡方法の希望】${contactPref}` : '', simulatorInput.memo]
+          .filter(Boolean)
+          .join('\n'),
         estimatedFare: fare,
         speedType: simulatorInput.speedType,
         options: getOptionsSummary(simulatorInput)
@@ -202,56 +202,49 @@ export function DeliveryRequestPage({
 
         <IntakePausedNotice />
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid md:grid-cols-2 gap-4">
-            <FormInput
-              label="名前"
-              required
-              value={formData.name}
-              onChange={(value) => setFormData((prev) => ({ ...prev, name: value }))}
-              placeholder="例：山田 太郎"
-              invalid={showErrors && !formData.name.trim()}
-              errorText="名前を入力してください"
-            />
-            <FormInput
-              label="メールアドレス"
-              required
-              type="email"
-              value={formData.email}
-              onChange={(value) => setFormData((prev) => ({ ...prev, email: value }))}
-              placeholder="例：example@mail.com"
-              invalid={showErrors && !formData.email.trim()}
-              errorText="メールアドレスを入力してください"
-            />
-            <FormInput
-              label="電話番号"
-              required
-              type="tel"
-              value={formData.phone}
-              onChange={(value) => setFormData((prev) => ({ ...prev, phone: value }))}
-              placeholder="例：09012345678"
-              invalid={showErrors && !formData.phone.trim()}
-              errorText="電話番号を入力してください"
-            />
-            <FormInput
-              label="郵便番号"
-              required
-              value={formData.zipcode}
-              onChange={handleZipcodeChange}
-              placeholder="例：7500000"
-              invalid={showErrors && !formData.zipcode.trim()}
-              errorText="郵便番号を入力してください"
-            />
+          <p className="text-sm font-bold text-slate-600">
+            入力は連絡先1つだけです。住所などの詳しいことは、こちらからご連絡したときに伺います。
+          </p>
+          <FormInput
+            label="連絡先（電話番号かメールアドレス、どちらか1つ）"
+            required
+            type={contactIsEmail ? 'email' : 'tel'}
+            value={contactText}
+            onChange={handleContactChange}
+            placeholder="例：09012345678 または example@mail.com"
+            invalid={showErrors && !contactOk}
+            errorText="電話番号（10けた以上）かメールアドレスを入れてください"
+          />
+          <div>
+            <p className="text-sm font-bold text-slate-800 mb-2">ご希望の連絡方法（任意）</p>
+            <div className="flex flex-wrap gap-2">
+              {(['電話', 'メール', 'LINE'] as const).map((pref) => (
+                <button
+                  key={pref}
+                  type="button"
+                  onClick={() => setContactPref((prev) => (prev === pref ? '' : pref))}
+                  className={`px-4 py-2 rounded-xl border text-sm font-bold transition-all ${
+                    contactPref === pref
+                      ? 'bg-[#52a285] text-white border-[#52a285]'
+                      : 'bg-white text-slate-600 border-slate-200 hover:border-[#52a285]'
+                  }`}
+                >
+                  {pref}
+                </button>
+              ))}
+            </div>
+            {contactPref === 'LINE' && (
+              <p className="text-xs font-bold text-slate-500 mt-2">
+                送信後に出る受付番号を、軽貨物TAKEのLINEに送ってください。
+              </p>
+            )}
           </div>
           <FormInput
-            label="住所"
-            required
-            value={formData.address}
-            onChange={(value) => setFormData((prev) => ({ ...prev, address: value }))}
-            placeholder="例：山口県下関市〇〇1-2-3"
-            invalid={showErrors && !formData.address.trim()}
-            errorText="住所を入力してください"
+            label="お名前（呼び名だけでも大丈夫です・任意）"
+            value={formData.name}
+            onChange={(value) => setFormData((prev) => ({ ...prev, name: value }))}
+            placeholder="例：山田"
           />
-
           <div className="pt-2 border-t border-slate-100">
             <label className="flex items-start gap-3 cursor-pointer">
               <input
