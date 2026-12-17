@@ -1,9 +1,9 @@
 // 協力ドライバー登録フォーム
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, CheckCircle2, Info, MessageCircle, Send, ShieldCheck, Truck, User } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Info, MessageCircle, Send, Truck, User } from 'lucide-react';
 import type { ViewState } from '../types';
-import type { DriverRegisterFormData, DriverFiles, DriverFileNames } from '../types';
+import type { DriverRegisterFormData } from '../types';
 import IntakePausedNotice from '../components/IntakePausedNotice';
 import {
   SITE_NAME,
@@ -11,10 +11,9 @@ import {
   LINE_QR_URL,
   LINE_ACCOUNT_NAME,
   INTAKE_PAUSED,
-  DRIVER_DOC_REQUIRED,
-  DRIVER_DOC_OPTIONAL,
   KEI_MAKERS,
-  TEST_IMAGE_DATA_URL
+  DRIVER_SKILLS,
+  DRIVER_BLACK_PLATE_CHOICES
 } from '../constants';
 import {
   defaultDriverRegisterFormData,
@@ -22,19 +21,15 @@ import {
   generateReceiptNo,
   generateCorrelationId,
   generateIdempotencyKey,
-  normalizeZip,
-  searchAddressByZip,
   isMobileDevice
 } from '../lib/helpers';
 import { scrollToFirstVisibleInvalid } from '../lib/dom';
-import { SectionCard, FormInput, Modal, FileUpload, DevTestBar } from '../components/ui';
+import { SectionCard, FormInput, Modal, DevTestBar } from '../components/ui';
 
 type SetView = (view: ViewState) => void;
 
 export function RegisterPage({ setView }: { setView: SetView }) {
   const [formData, setFormData] = useState<DriverRegisterFormData>(defaultDriverRegisterFormData());
-  const [files, setFiles] = useState<DriverFiles>({});
-  const [fileNames, setFileNames] = useState<DriverFileNames>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [receiptNo, setReceiptNo] = useState('');
@@ -44,55 +39,34 @@ export function RegisterPage({ setView }: { setView: SetView }) {
 
   const fillTestData = () => {
     setFormData({
+      ...defaultDriverRegisterFormData(),
       name: 'テスト太郎',
-      furigana: 'てすとたろう',
+      lineId: 'test_line_id',
       phone: '09012345678',
-      email: 'test@example.com',
-      zipcode: '7500025',
-      address: '山口県下関市竹崎町4-4-8',
-      maker: 'ダイハツ',
-      model: 'ハイゼットカーゴ',
-      experience: '1〜3年',
-      workingArea: '下関市周辺',
+      city: '下関市',
+      skills: ['軽貨物の配送'],
+      blackPlate: 'あり',
       notes: 'テスト送信です',
       agreed: true
     });
-    const testFiles: DriverFiles = {};
-    const testNames: DriverFileNames = {};
-    DRIVER_DOC_REQUIRED.forEach((d) => {
-      testFiles[d.key] = TEST_IMAGE_DATA_URL;
-      testNames[d.key] = `${d.driveName}.png`;
-    });
-    setFiles(testFiles);
-    setFileNames(testNames);
     setSubmitError('');
     setShowErrors(false);
   };
 
-  const requiredFilesOk = DRIVER_DOC_REQUIRED.every((d) => !!files[d.key]);
+  const toggleSkill = (skill: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      skills: prev.skills.includes(skill) ? prev.skills.filter((x) => x !== skill) : [...prev.skills, skill]
+    }));
+  };
+
   const isFormValid =
     formData.name.trim() &&
-    formData.furigana.trim() &&
+    formData.lineId.trim() &&
     formData.phone.trim() &&
-    formData.email.trim() &&
-    formData.maker.trim() &&
-    formData.model.trim() &&
-    formData.experience.trim() &&
-    formData.agreed &&
-    requiredFilesOk;
-
-  const handleZipChange = async (value: string) => {
-    const zip = normalizeZip(value);
-    setFormData((prev) => ({ ...prev, zipcode: zip }));
-    if (zip.length === 7) {
-      try {
-        const address = await searchAddressByZip(zip);
-        if (address) setFormData((prev) => ({ ...prev, address }));
-      } catch {
-        // no-op
-      }
-    }
-  };
+    formData.city.trim() &&
+    formData.skills.length > 0 &&
+    formData.agreed;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,20 +92,29 @@ export function RegisterPage({ setView }: { setView: SetView }) {
         correlationId,
         idempotencyKey,
         ...formData,
-        files
+        // 今のスプレッドシートの列（住所・稼働エリア・メモ）にも入るよう、同じ内容をまとめて渡す
+        address: formData.city,
+        workingArea: formData.workingArea || formData.city,
+        notes: [
+          `LINE ID：${formData.lineId}`,
+          `できること：${formData.skills.join('、')}`,
+          `黒ナンバー：${formData.blackPlate || '未回答'}`,
+          formData.notes ? `メモ：${formData.notes}` : ''
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        files: {}
       };
       await submitToGas(payload);
       setReceiptNo(newReceiptNo);
       setSubmitSuccess(true);
       setSubmitError('');
       setFormData(defaultDriverRegisterFormData());
-      setFiles({});
-      setFileNames({});
       window.scrollTo(0, 0);
     } catch (error) {
       console.error(error);
       setSubmitError(
-        '送信に失敗しました。入力内容と選択済みファイルはこのまま保持されています。ページを閉じず、そのまま再送してください。'
+        '送信に失敗しました。入力内容はこのまま残っています。ページを閉じず、そのままもう一度送ってください。'
       );
     } finally {
       setIsSubmitting(false);
@@ -162,7 +145,7 @@ export function RegisterPage({ setView }: { setView: SetView }) {
         <h1 className="text-2xl md:text-3xl font-bold text-slate-800 mb-4">山口・北九州の軽貨物 委託ドライバー募集</h1>
         <p className="text-slate-600 text-sm mb-5">
           下関市を拠点に、山口県・北九州・福岡の配送を一緒に担ってくれる軽貨物ドライバー（黒ナンバー）を探しています。
-          登録してもサイト上に個人を公開することはありません。案件に合わせて運営からご連絡します。
+          登録は名前・LINE・電話番号・市町村・できることの5つだけ、1分ほどで終わります。登録してもサイト上に個人を公開することはありません。
         </p>
         <div className="grid gap-3 sm:grid-cols-3 text-sm">
           <div className="rounded-xl bg-slate-50 p-4">
@@ -200,8 +183,8 @@ export function RegisterPage({ setView }: { setView: SetView }) {
           <div className="flex items-start gap-3">
             <div className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 border-amber-500 border-t-transparent animate-spin" />
             <div>
-              <p className="font-bold">画像をまとめて送信中です</p>
-              <p className="mt-1">書類画像が多いため、30秒前後かかることがあります。画面を閉じず、そのままお待ちください。</p>
+              <p className="font-bold">送信中です</p>
+              <p className="mt-1">画面を閉じず、そのままお待ちください。</p>
             </div>
           </div>
         </div>
@@ -209,27 +192,32 @@ export function RegisterPage({ setView }: { setView: SetView }) {
 
       <IntakePausedNotice />
       <form className="space-y-6" onSubmit={handleSubmit}>
-        <SectionCard title="基本情報" icon={<User className="text-[#52a285]" size={22} />}>
+        <SectionCard title="かんたん登録（1分）" icon={<User className="text-[#52a285]" size={22} />}>
           <DevTestBar onFill={fillTestData} />
           <div className="grid md:grid-cols-2 gap-4">
             <FormInput
-              label="氏名"
+              label="名前"
               required
               value={formData.name}
               onChange={(value) => setFormData((prev) => ({ ...prev, name: value }))}
               placeholder="例：山田 太郎"
               invalid={showErrors && !formData.name.trim()}
-              errorText="氏名を入力してください"
+              errorText="名前を入力してください"
             />
-            <FormInput
-              label="ふりがな"
-              required
-              value={formData.furigana}
-              onChange={(value) => setFormData((prev) => ({ ...prev, furigana: value }))}
-              placeholder="例：やまだ たろう"
-              invalid={showErrors && !formData.furigana.trim()}
-              errorText="ふりがなを入力してください"
-            />
+            <div>
+              <FormInput
+                label="LINEのID"
+                required
+                value={formData.lineId}
+                onChange={(value) => setFormData((prev) => ({ ...prev, lineId: value }))}
+                placeholder="例：yamada_123"
+                invalid={showErrors && !formData.lineId.trim()}
+                errorText="LINEのIDを入力してください"
+              />
+              <p className="text-xs text-slate-500 mt-1">
+                仕事のご連絡はLINEで送ります。LINEの設定で「IDによる友だち追加を許可」をオンにしてください。
+              </p>
+            </div>
             <FormInput
               label="電話番号"
               required
@@ -240,45 +228,75 @@ export function RegisterPage({ setView }: { setView: SetView }) {
               invalid={showErrors && !formData.phone.trim()}
               errorText="電話番号を入力してください"
             />
-            <FormInput
-              label="メールアドレス"
-              required
-              type="email"
-              value={formData.email}
-              onChange={(value) => setFormData((prev) => ({ ...prev, email: value }))}
-              placeholder="例：example@mail.com"
-              invalid={showErrors && !formData.email.trim()}
-              errorText="メールアドレスを入力してください"
-            />
-            <FormInput
-              label="郵便番号"
-              value={formData.zipcode}
-              onChange={handleZipChange}
-              placeholder="例：7500000"
-            />
-            <FormInput
-              label="住所"
-              value={formData.address}
-              onChange={(value) => setFormData((prev) => ({ ...prev, address: value }))}
-              placeholder="例：山口県下関市〇〇1-2-3"
-            />
+            <div>
+              <FormInput
+                label="住んでいる市町村"
+                required
+                value={formData.city}
+                onChange={(value) => setFormData((prev) => ({ ...prev, city: value }))}
+                placeholder="例：下関市、北九州市小倉北区"
+                invalid={showErrors && !formData.city.trim()}
+                errorText="市町村を入力してください"
+              />
+              <p className="text-xs text-slate-500 mt-1">番地までは要りません。</p>
+            </div>
+          </div>
+          <div className="mt-5">
+            <p className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-2">
+              できること（いくつでも）
+              <span className="bg-red-50 text-red-500 text-[10px] px-2 py-0.5 rounded font-bold border border-red-100">必須</span>
+            </p>
+            <div
+              className={`grid grid-cols-2 md:grid-cols-3 gap-2 rounded-xl ${
+                showErrors && formData.skills.length === 0 ? 'invalid-field outline outline-2 outline-red-500 outline-offset-2' : ''
+              }`}
+            >
+              {DRIVER_SKILLS.map((skill) => (
+                <label
+                  key={skill}
+                  className={`flex items-center gap-2 p-3 rounded-xl border cursor-pointer text-sm font-bold ${
+                    formData.skills.includes(skill) ? 'border-[#52a285] bg-[#e6f0ec] text-slate-800' : 'border-slate-200 text-slate-700'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={formData.skills.includes(skill)}
+                    onChange={() => toggleSkill(skill)}
+                    className="w-4 h-4 text-[#52a285]"
+                  />
+                  {skill}
+                </label>
+              ))}
+            </div>
+            {showErrors && formData.skills.length === 0 && (
+              <p className="text-xs text-red-500 font-bold mt-1">できることを1つ以上選んでください</p>
+            )}
           </div>
         </SectionCard>
 
-        <SectionCard title="車両・経験" icon={<Truck className="text-[#52a285]" size={22} />}>
-          <div className="grid md:grid-cols-2 gap-4">
+        <SectionCard title="車のこと（わかる範囲で・任意）" icon={<Truck className="text-[#52a285]" size={22} />}>
+          <div className="grid md:grid-cols-3 gap-4">
             <div>
-              <label className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-2">
-                メーカー <span className="bg-red-50 text-red-500 text-[10px] px-2 py-0.5 rounded font-bold border border-red-100">必須</span>
-              </label>
+              <label className="block text-sm font-bold text-slate-800 mb-2">黒ナンバー</label>
+              <select
+                value={formData.blackPlate}
+                onChange={(e) => setFormData((prev) => ({ ...prev, blackPlate: e.target.value }))}
+                className="w-full p-3 rounded-xl border border-slate-200 focus:border-[#52a285] outline-none bg-white"
+              >
+                <option value="">選択してください</option>
+                {DRIVER_BLACK_PLATE_CHOICES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-slate-800 mb-2">メーカー</label>
               <select
                 value={formData.maker}
                 onChange={(e) => setFormData((prev) => ({ ...prev, maker: e.target.value, model: '' }))}
-                className={`w-full p-3 rounded-xl border outline-none bg-white ${
-                  showErrors && !formData.maker.trim()
-                    ? 'border-red-500 bg-red-50/50 invalid-field'
-                    : 'border-slate-200 focus:border-[#52a285]'
-                }`}
+                className="w-full p-3 rounded-xl border border-slate-200 focus:border-[#52a285] outline-none bg-white"
               >
                 <option value="">選択してください</option>
                 {Object.keys(KEI_MAKERS).map((maker) => (
@@ -289,20 +307,14 @@ export function RegisterPage({ setView }: { setView: SetView }) {
               </select>
             </div>
             <div>
-              <label className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-2">
-                車種 <span className="bg-red-50 text-red-500 text-[10px] px-2 py-0.5 rounded font-bold border border-red-100">必須</span>
-              </label>
+              <label className="block text-sm font-bold text-slate-800 mb-2">車種</label>
               <select
                 value={formData.model}
                 onChange={(e) => setFormData((prev) => ({ ...prev, model: e.target.value }))}
                 disabled={!formData.maker}
-                className={`w-full p-3 rounded-xl border outline-none bg-white disabled:bg-slate-50 disabled:text-slate-400 ${
-                  showErrors && !formData.model.trim()
-                    ? 'border-red-500 bg-red-50/50 invalid-field'
-                    : 'border-slate-200 focus:border-[#52a285]'
-                }`}
+                className="w-full p-3 rounded-xl border border-slate-200 focus:border-[#52a285] outline-none bg-white disabled:bg-slate-50 disabled:text-slate-400"
               >
-                <option value="">{formData.maker ? '選択してください' : 'メーカーを選択してください'}</option>
+                <option value="">{formData.maker ? '選択してください' : 'メーカーを先に選択'}</option>
                 {formData.maker &&
                   KEI_MAKERS[formData.maker]?.map((model) => (
                     <option key={model} value={model}>
@@ -311,92 +323,25 @@ export function RegisterPage({ setView }: { setView: SetView }) {
                   ))}
               </select>
             </div>
-            <div>
-              <label className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-2">
-                経験年数 <span className="bg-red-50 text-red-500 text-[10px] px-2 py-0.5 rounded font-bold border border-red-100">必須</span>
-              </label>
-              <select
-                value={formData.experience}
-                onChange={(e) => setFormData((prev) => ({ ...prev, experience: e.target.value }))}
-                className={`w-full p-3 rounded-xl border outline-none bg-white ${
-                  showErrors && !formData.experience.trim()
-                    ? 'border-red-500 bg-red-50/50 invalid-field'
-                    : 'border-slate-200 focus:border-[#52a285]'
-                }`}
-              >
-                <option value="">選択してください</option>
-                <option value="未経験">未経験</option>
-                <option value="1年未満">1年未満</option>
-                <option value="1〜3年">1〜3年</option>
-                <option value="3〜5年">3〜5年</option>
-                <option value="5年以上">5年以上</option>
-              </select>
-            </div>
-            <FormInput
-              label="主な稼働エリア"
-              value={formData.workingArea}
-              onChange={(value) => setFormData((prev) => ({ ...prev, workingArea: value }))}
-              placeholder="例：下関市、北九州市"
-            />
           </div>
           <div className="mt-4">
-            <label className="block text-sm font-bold text-slate-800 mb-2">メモ</label>
+            <label className="block text-sm font-bold text-slate-800 mb-2">ひとこと（任意）</label>
             <textarea
-              rows={4}
+              rows={3}
               value={formData.notes}
               onChange={(e) => setFormData((prev) => ({ ...prev, notes: e.target.value }))}
-              placeholder="例：平日中心、スポット歓迎、朝便対応可能など"
+              placeholder="例：平日の昼なら動けます、土日だけ、北九州まで行けます など"
               className="w-full p-3 rounded-xl border border-slate-200 focus:border-[#52a285] outline-none resize-none"
             />
           </div>
         </SectionCard>
 
-        <SectionCard title="書類アップロード" icon={<ShieldCheck className="text-[#52a285]" size={22} />}>
-          <p className="text-sm text-slate-600 mb-4">
-            必須6種：免許証（表・裏）、車検証、任意保険、貨物軽自動車運送事業経営届出書、車両前面写真（黒ナンバー入り）
-          </p>
-          <div className="grid md:grid-cols-2 gap-4">
-            {DRIVER_DOC_REQUIRED.map((d, i) => (
-              <div
-                key={`req-${i}`}
-                className={`rounded-xl ${
-                  showErrors && !files[d.key] ? 'invalid-field outline outline-2 outline-red-500 outline-offset-2' : ''
-                }`}
-              >
-                <FileUpload
-                  label={d.label}
-                  required
-                  initialFileName={fileNames[d.key]}
-                  onFileSelect={(base64, fileName) => {
-                    setFiles((prev) => ({ ...prev, [d.key]: base64 }));
-                    setFileNames((prev) => ({ ...prev, [d.key]: fileName }));
-                    setSubmitError('');
-                  }}
-                />
-              </div>
-            ))}
-            {DRIVER_DOC_OPTIONAL.map((d, i) => (
-              <React.Fragment key={`opt-${i}`}>
-                <FileUpload
-                  label={d.label}
-                  required={false}
-                  initialFileName={fileNames[d.key]}
-                  onFileSelect={(base64, fileName) => {
-                    setFiles((prev) => ({ ...prev, [d.key]: base64 }));
-                    setFileNames((prev) => ({ ...prev, [d.key]: fileName }));
-                    setSubmitError('');
-                  }}
-                />
-              </React.Fragment>
-            ))}
-          </div>
-        </SectionCard>
-
-        <SectionCard title="送信（協力ドライバー募集への応募）" icon={<Send className="text-[#52a285]" size={22} />}>
+        <SectionCard title="送信" icon={<Send className="text-[#52a285]" size={22} />}>
           <div className="bg-[#fcfaf2] border border-amber-200 rounded-xl p-6 text-sm text-slate-600 space-y-2 mb-6">
-            <p>・登録は審査制です。サイト上に氏名・プロフィールは公開しません。</p>
-            <p>・入力内容・書類は連絡・審査・案件マッチングのために利用します。案件に応じて必要最小限の情報をお客様側に共有する場合があります。</p>
-            <p>・登録内容の変更や取り消しは運営までご連絡ください。</p>
+            <p className="font-bold text-slate-800">・登録しても、仕事が来るとは限りません。お願いできる仕事があるときに、こちらからLINEでご連絡します。</p>
+            <p>・書類や身分証は、登録のときは要りません。実際に仕事をお願いすると決まったときに、住所と身分証を確認し、委託の約束を交わします。</p>
+            <p>・サイト上に名前やプロフィールは公開しません。入力内容は連絡と仕事の割り振りのためだけに使います。</p>
+            <p>・登録内容の変更や取り消しは、LINEでご連絡ください。</p>
           </div>
           <label className="flex items-start gap-3 cursor-pointer mb-6">
             <input
@@ -409,9 +354,7 @@ export function RegisterPage({ setView }: { setView: SetView }) {
                   : 'text-[#52a285]'
               }`}
             />
-            <span className="font-bold text-slate-800">
-              上記および利用案内・協力ドライバー登録についての注意を確認し、同意して登録します
-            </span>
+            <span className="font-bold text-slate-800">上の内容を確認して登録します</span>
           </label>
           {showErrors && !isFormValid && (
             <p className="text-xs text-red-500 font-bold mb-4 flex items-center gap-1">
@@ -427,11 +370,7 @@ export function RegisterPage({ setView }: { setView: SetView }) {
             }`}
           >
             <Send size={18} />
-            {INTAKE_PAUSED
-              ? '受付休止中のため送信できません'
-              : isSubmitting
-                ? '画像を送信中…少しお待ちください'
-                : '協力ドライバー募集に応募する'}
+            {INTAKE_PAUSED ? '受付休止中のため送信できません' : isSubmitting ? '送信中…' : '登録する'}
           </button>
         </SectionCard>
       </form>
@@ -440,8 +379,8 @@ export function RegisterPage({ setView }: { setView: SetView }) {
         <div>
           <h2 className="text-xl md:text-2xl font-bold text-slate-800 mb-3">対応地域（募集エリア）</h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            協力ドライバー募集は、下関市を中心に長府・新下関・彦島・菊川・豊浦などの周辺エリアを想定しています。
-            稼働可能エリアは登録内容を確認したうえで調整します。
+            下関市を中心に、山口県・北九州・福岡の仕事をお願いすることを想定しています。
+            お住まいの市町村とできることを見て、合いそうな仕事があるときにご連絡します。
           </p>
         </div>
 
@@ -449,20 +388,20 @@ export function RegisterPage({ setView }: { setView: SetView }) {
           <h2 className="text-xl md:text-2xl font-bold text-slate-800 mb-4">登録の流れ</h2>
           <div className="grid md:grid-cols-2 gap-4">
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <h3 className="font-bold text-slate-800 mb-1">1. 内容確認</h3>
-              <p className="text-sm text-slate-600">入力内容と提出書類を確認します。</p>
+              <h3 className="font-bold text-slate-800 mb-1">1. かんたん登録</h3>
+              <p className="text-sm text-slate-600">名前・LINE・電話番号・市町村・できることを送ります。書類は要りません。</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <h3 className="font-bold text-slate-800 mb-1">2. 必要に応じて連絡</h3>
-              <p className="text-sm text-slate-600">確認事項がある場合のみ、運営からご連絡します。</p>
+              <h3 className="font-bold text-slate-800 mb-1">2. 仕事があるときにLINEで連絡</h3>
+              <p className="text-sm text-slate-600">合いそうな仕事が入ったときに、こちらからLINEでご連絡します。登録しても仕事が来るとは限りません。</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <h3 className="font-bold text-slate-800 mb-1">3. 登録案内</h3>
-              <p className="text-sm text-slate-600">内容に応じて、協力ドライバー登録の進行案内を行います。</p>
+              <h3 className="font-bold text-slate-800 mb-1">3. 引き受けるか決める</h3>
+              <p className="text-sm text-slate-600">日時や内容を見て、できるときだけ引き受けてください。断っても大丈夫です。</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <h3 className="font-bold text-slate-800 mb-1">4. 条件が合えば次へ進む</h3>
-              <p className="text-sm text-slate-600">条件が合えば、案件連携に向けて次のステップへ進みます。</p>
+              <h3 className="font-bold text-slate-800 mb-1">4. 初めてお願いするとき</h3>
+              <p className="text-sm text-slate-600">住所と身分証を確認し、委託の約束を交わしてから仕事をお願いします。</p>
             </div>
           </div>
         </div>
@@ -473,13 +412,13 @@ export function RegisterPage({ setView }: { setView: SetView }) {
             <div className="rounded-xl border border-slate-200 p-4">
               <h3 className="font-bold text-slate-800 mb-1">登録条件はありますか？</h3>
               <p className="text-sm text-slate-600">
-                必須項目の入力と必要書類の提出が必要です。内容確認後に連絡・案内を行います。
+                特別な条件はありません。黒ナンバーがまだの方も登録できます。書類や身分証は、実際に仕事をお願いすると決まったときに確認します。
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 p-4">
               <h3 className="font-bold text-slate-800 mb-1">連絡はどのように届きますか？</h3>
               <p className="text-sm text-slate-600">
-                登録内容を確認後、必要に応じてメールや電話でご連絡します。
+                LINEでご連絡します。急ぎのときだけ電話することがあります。
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 p-4">
@@ -499,13 +438,13 @@ export function RegisterPage({ setView }: { setView: SetView }) {
           </div>
           <h3 className="text-xl font-bold text-slate-800 mb-2">登録申請を送信しました</h3>
           <p className="text-slate-600 mb-4 text-sm">
-            受付番号は送信時の見込みです。確定はメールまたは運営側の記録でご確認ください。
+            ありがとうございます。仕事をお願いできるときに、LINEでご連絡します（登録しても仕事が来るとは限りません）。
           </p>
           <p className="text-slate-600 mb-4 text-sm">
             受付番号: <span className="font-bold text-emerald-600">{receiptNo}</span>
           </p>
           <div className="border-t border-slate-100 pt-4 mb-6">
-            <p className="text-xs font-bold text-slate-500 mb-3">LINEで続けてやり取りしたい方（任意）</p>
+            <p className="text-xs font-bold text-slate-500 mb-3">軽貨物TAKEのLINEも友だち追加しておくと、連絡が早く届きます（任意）</p>
             {isMobile ? (
               <a
                 href={LINE_FRIEND_ADD_URL}

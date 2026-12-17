@@ -55,6 +55,19 @@ export const DRIVER_DOC_OPTIONAL: { key: string; label: string; driveName: strin
   { key: 'その他資料', label: 'その他補足資料', driveName: '08_その他資料' }
 ];
 
+// 協力ドライバー・協力者のかんたん登録：できること（選択肢）
+export const DRIVER_SKILLS: string[] = [
+  '軽貨物の配送',
+  '家具・家電の運搬',
+  '小さな引越しの手伝い',
+  '買い物・届け物',
+  '片付け・運び出し',
+  'お墓参り・実家の見回り',
+  'その他'
+];
+
+export const DRIVER_BLACK_PLATE_CHOICES: string[] = ['あり', 'なし', '準備中・相談したい'];
+
 // 軽貨物向けメーカー・車種（ドライバー登録用）
 export const KEI_MAKERS: Record<string, string[]> = {
   ダイハツ: ['ハイゼットカーゴ', 'ハイゼットトラック', 'アトレー', 'その他'],

@@ -59,6 +59,11 @@ export type DriverRegisterFormData = {
   workingArea: string;
   notes: string;
   agreed: boolean;
+  // 12/17 追加：かんたん登録用
+  lineId: string;
+  city: string;
+  skills: string[];
+  blackPlate: string;
 };
 
 export type DriverFiles = Record<string, string>;

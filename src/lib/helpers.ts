@@ -421,9 +421,13 @@ export function defaultDriverRegisterFormData(): DriverRegisterFormData {
     maker: '',
     model: '',
     experience: '',
-    workingArea: '下関市周辺',
+    workingArea: '',
     notes: '',
-    agreed: false
+    agreed: false,
+    lineId: '',
+    city: '',
+    skills: [],
+    blackPlate: ''
   };
 }
 
