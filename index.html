@@ -100,17 +100,6 @@
       }
     </script>
     <style>
-      .top-phone-text-short {
-        display: none;
-      }
-      @media (max-width: 639px) {
-        .top-phone-text-long {
-          display: none;
-        }
-        .top-phone-text-short {
-          display: inline;
-        }
-      }
       /* 受付休止のお知らせ（最初の画面の真ん中に大きく表示） */
       .pause-notice {
         box-sizing: border-box;
@@ -182,41 +171,6 @@
     </style>
   </head>
   <body>
-    <!-- 電話番号案内バー -->
-    <div
-      class="top-phone-bar"
-      style="
-      width: 100%;
-      background-color: #f8fafc;
-      color: #333;
-      padding: 5px 10px;
-      text-align: center;
-      font-size: 13px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      line-height: 1.4;
-    "
-    >
-      <span class="top-phone-text-long" style="margin: 0"
-        >ご依頼・緊急相談専用。営業・広告・SEO・MEO・掲載・制作などのご提案電話は対応しておりません。</span
-      >
-      <span class="top-phone-text-short" style="margin: 0">ご依頼専用／営業電話不可</span>
-      <a
-        href="tel:09078834125"
-        style="
-        font-weight: bold;
-        color: #007bff;
-        text-decoration: none;
-        font-size: 14px;
-        white-space: nowrap;
-      "
-        >090-7883-4125</a
-      >
-    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
