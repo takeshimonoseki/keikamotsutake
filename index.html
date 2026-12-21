@@ -171,6 +171,16 @@
     </style>
   </head>
   <body>
+    <!-- 受付休止のお知らせ（最初の画面の真ん中）。再開時はこの section ごと消す -->
+    <section class="pause-notice" style="--pause-offset: 0px" aria-label="受付休止のお知らせ">
+      <div class="pause-notice__card">
+        <p class="pause-notice__label">お知らせ</p>
+        <h2 class="pause-notice__title">ただいま新規のご依頼の<br />受付を休止しています</h2>
+        <p class="pause-notice__text">受付の再開は、このページでお知らせします。<br />ご不便をおかけしますが、よろしくお願いいたします。</p>
+        <p class="pause-notice__sub">再開のお知らせはLINEでも受け取れます。<a href="https://lin.ee/S0eHL2o" target="_blank" rel="noopener noreferrer" style="color:#06C755">LINEの友だち追加はこちら</a></p>
+        <a class="pause-notice__more" href="#root">このままサイトを見る ↓</a>
+      </div>
+    </section>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
