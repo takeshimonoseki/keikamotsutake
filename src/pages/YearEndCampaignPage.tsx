@@ -52,8 +52,8 @@ export function YearEndCampaignPage() {
       <div data-layout="campaign-top" className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)] gap-5 lg:gap-6 items-stretch">
       <section aria-label="年末年始の緊急配送" className="flex flex-col rounded-[20px] border-t-[7px] border-[#FACC15] bg-[#002E19] px-5 py-6 text-white sm:px-8 sm:py-8 lg:px-9 lg:py-8">
         <p className="mb-4 self-start rounded-md bg-[#FACC15] px-3 py-2 text-sm font-bold text-[#231B00] lg:text-base">2026年12月28日〜2027年1月3日限定</p>
-        <h1 className="text-[clamp(2rem,7.5vw,3rem)] font-black leading-[1.15] tracking-tight lg:text-[clamp(2.6rem,4.4vw,4rem)]">下関・山口の<br/><span className="block">年末年始</span><span className="block">緊急軽貨物配送</span></h1>
-        <p className="mt-4 text-base font-bold leading-relaxed lg:text-lg">まずは見積相談。軽バン貸切・小口優先・長距離も相談可。</p>
+        <h1 className="text-[clamp(2rem,7.5vw,3rem)] font-black leading-[1.15] tracking-tight lg:text-[clamp(2.6rem,4.4vw,4rem)]"><span className="block">年末年始</span><span className="block">緊急軽貨物配送</span></h1>
+        <p className="mt-4 text-base font-bold leading-relaxed lg:text-lg">地域を問わず、まずは見積相談。軽バン貸切・小口優先・長距離も相談可。</p>
         <div className="mt-5 border-y border-[#FACC15]/50 py-4 leading-snug lg:py-5">
           <p className="text-lg font-black text-[#FACC15] lg:text-[1.35rem]">LINEなら選んで送るだけ・文章入力不要</p>
           <p className="mt-1 text-sm leading-relaxed text-white lg:text-base">相談文を自動入力。内容を確認して送信してください。</p>
@@ -64,7 +64,7 @@ export function YearEndCampaignPage() {
           <a href="#email-estimate" className="flex min-h-[52px] items-center justify-center rounded-lg bg-white px-4 py-3 text-center text-base font-bold text-[#002E19] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">メールでかんたん相談</a>
           <a href={lineInquiryUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>LINEでかんたん相談</a>
         </div>
-        <p className="mt-4 text-sm leading-relaxed text-[#e6f0e7] lg:mt-auto lg:pt-5 lg:text-base">緊急配送のみの期間限定受付です。空き状況・積載条件により対応可否と総額をご案内します。即時対応の保証はありません。</p>
+        <p className="mt-4 text-sm leading-relaxed text-[#e6f0e7] lg:mt-auto lg:pt-5 lg:text-base">緊急配送のみの期間限定受付です。空き状況・集荷場所・ドライバー手配状況・積載条件を確認し、対応可否と総額をご案内します。即時対応の保証はありません。</p>
       </section>
       <section id="campaign-estimator" className="min-w-0 rounded-[20px] border border-[#cad8d0] bg-white px-5 py-6 shadow-sm sm:px-7 lg:py-7">
         <h2 className="text-2xl font-black leading-tight lg:text-[1.75rem]">概算料金を確認する（任意）</h2>

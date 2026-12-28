@@ -1,8 +1,8 @@
 // 期間は日本時間。通常受付の停止フラグは変更しない。
 export const CAMPAIGN_START = Date.parse('2026-12-28T00:00:00+09:00');
 export const CAMPAIGN_END = Date.parse('2027-01-04T00:00:00+09:00');
-export const CAMPAIGN_TITLE = '下関・山口の年末年始 緊急軽貨物配送・急配相談（12/28〜1/3） | 軽貨物TAKE';
-export const CAMPAIGN_DESCRIPTION = '2026年12月28日〜2027年1月3日限定。下関・山口の緊急配送・急ぎの小口荷物を軽バン1台で個別相談。長距離も相談可。公式LINEまたはメール返信の見積フォームから。対応可否と総額は事前にお知らせします。';
+export const CAMPAIGN_TITLE = '年末年始 緊急軽貨物配送・急配相談（12/28〜1/3） | 軽貨物TAKE';
+export const CAMPAIGN_DESCRIPTION = '2026年12月28日〜2027年1月3日限定。山口県下関市を拠点に、地域を問わず緊急配送のご相談を受付。軽バン1台・小口優先・長距離も相談可。集荷場所・空き状況・ドライバー手配状況を確認し、対応可否と総額を事前にお知らせします。公式LINE・メールで相談。';
 export function campaignActive(now = Date.now()): boolean {
   return now >= CAMPAIGN_START && now < CAMPAIGN_END;
 }
