@@ -52,13 +52,18 @@ export function YearEndCampaignPage() {
       <section className="rounded-3xl bg-[#174a3b] p-6 text-white shadow-lg sm:p-10">
         <p className="mb-4 inline-block rounded-full bg-[#ffda85] px-4 py-2 text-sm font-bold text-[#5b3200]">2026年12月28日〜2027年1月3日限定</p>
         <h1 className="text-3xl font-black leading-tight sm:text-5xl">下関・山口の<br/>年末年始 緊急軽貨物配送</h1>
-        <p className="mt-4 text-base leading-relaxed sm:text-xl">急ぎの荷物、まずはご相談ください。軽バン1台の貸切・小口優先・長距離も相談可。</p>
-        <p className="mt-3 font-bold text-[#ffda85]">対応可否と総額を確認してから、ご依頼を決められます。</p>
-        <p className="mt-4 text-sm text-[#e6f0e7]">緊急配送のみの期間限定受付です。空き状況・積載条件により対応可否をご連絡します。即時対応の保証はありません。</p>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <a href="#email-estimate" className="rounded-xl bg-white px-5 py-3 text-center font-bold text-[#174a3b]">まずは見積相談（メール返信）</a>
-          <a href={lineInquiryUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>公式LINEで相談</a>
+        <p className="mt-3 text-sm font-bold sm:text-base">まずは見積相談。軽バン貸切・小口優先・長距離も相談可。</p>
+        <div className="mt-4 rounded-xl border border-[#ffda85]/60 bg-[#113c30] p-3 leading-snug">
+          <p className="text-base font-black text-[#ffda85] sm:text-xl">LINEなら選んで送るだけ・文章入力不要</p>
+          <p className="mt-1 text-xs text-white">相談文を自動入力。内容を確認して送信してください。</p>
+          <p className="mt-2 text-base font-bold text-white sm:text-lg">メールはアドレスだけで相談OK</p>
+          <p className="mt-1 text-xs text-white">同意して送信。詳しい荷物の内容は後から確認します。</p>
         </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <a href="#email-estimate" className="rounded-xl bg-white px-5 py-3 text-center font-bold text-[#174a3b]">メールでかんたん相談</a>
+          <a href={lineInquiryUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>LINEでかんたん相談</a>
+        </div>
+        <p className="mt-3 text-sm text-[#e6f0e7]">緊急配送のみの期間限定受付です。空き状況・積載条件により対応可否と総額をご案内します。即時対応の保証はありません。</p>
       </section>
       <section className="rounded-2xl bg-white p-6 shadow-sm">
         <h2 className="text-xl font-bold">概算料金を確認する（任意）</h2>
@@ -75,8 +80,8 @@ export function YearEndCampaignPage() {
           <p className="mt-2 text-xs text-slate-600">積載可否・確定料金は荷物の実寸や条件で確認します。</p>
         </fieldset>
         <div id="estimate-contact" className="mt-5 grid gap-3 sm:grid-cols-2">
-          <a href="#email-estimate" className="block min-h-12 rounded-xl bg-[#174a3b] px-4 py-3 text-center font-bold text-white">メールで見積相談</a>
-          <a href={lineInquiryUrl} target="_blank" rel="noopener noreferrer" className="block min-h-12 rounded-xl border-2 border-[#087c4b] px-4 py-3 text-center font-bold text-[#087c4b]">LINEで見積相談</a>
+          <a href="#email-estimate" className="block min-h-12 rounded-xl bg-[#174a3b] px-4 py-3 text-center font-bold text-white">メールでかんたん相談</a>
+          <a href={lineInquiryUrl} target="_blank" rel="noopener noreferrer" className="block min-h-12 rounded-xl border-2 border-[#087c4b] px-4 py-3 text-center font-bold text-[#087c4b]">LINEでかんたん相談</a>
         </div>
         <p className="mt-3 text-xs text-slate-600">LINEは相談文を入力済みで開きます。内容を確認して送信してください。備考はトークで直接追記できます。開けない場合は <a href={LINE_FRIEND_ADD_URL} target="_blank" rel="noopener noreferrer" className="underline">公式LINEを開く</a>。メールでは入力済みの概算距離・物量を引き継ぎます。</p>
         <details className="mt-3 text-xs text-slate-600">
@@ -110,7 +115,7 @@ export function YearEndCampaignPage() {
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="consent" required className="mt-1 h-5 w-5"/><span><a className="underline" href={base+'?page=terms'} target="_blank" rel="noopener noreferrer">利用案内</a>と<a className="underline" href={base+'?page=privacy'} target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>を確認し、見積相談を送信することに同意します。</span></label>
           <button type="submit" disabled={status ==='sending'} className="w-full rounded-xl bg-[#174a3b] px-5 py-4 font-bold text-white disabled:opacity-50">{status==='sending'?'送信中…':'見積相談を送信する'}</button>
         </form>}
-        <a href={lineInquiryUrl} target="_blank" rel="noopener noreferrer" className={'mt-5 '+linkClass}>LINEで見積相談</a>
+        <a href={lineInquiryUrl} target="_blank" rel="noopener noreferrer" className={'mt-5 '+linkClass}>LINEでかんたん相談</a>
       </section>
     </main>
     <footer className="mx-auto max-w-4xl space-y-3 px-4 pb-8 text-center text-sm text-slate-600">
