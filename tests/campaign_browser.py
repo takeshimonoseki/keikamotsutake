@@ -18,7 +18,7 @@ try:
     r.fulfill(status=200,headers={'access-control-allow-origin':'*','content-type':'application/json'},body=json.dumps({'result':'OK','saved':True}))
    elif r.request.url.startswith(BASE): r.continue_()
    else: r.abort()
-  for width,height in [(390,844),(1280,900)]:
+  for width,height in [(390,844),(1280,800)]:
    c=b.new_context(viewport={'width':width,'height':height},timezone_id='America/Los_Angeles')
    c.route('**/*',route)
    c.add_init_script("window.testNow=Date.parse('2026-12-28T00:00:00+09:00');Date.now=()=>window.testNow;")
@@ -30,6 +30,17 @@ try:
    assert page.locator('input[type=tel]').count()==0
    assert page.locator('a[href^="tel:"]').count()==0
    assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
+   if width>=1280:
+    hero=page.locator('[aria-label="年末年始の緊急配送"]').bounding_box()
+    estimator=page.locator('#campaign-estimator').bounding_box()
+    contact=page.locator('#estimate-contact').bounding_box()
+    assert hero['x']+hero['width']<=estimator['x'] and abs(hero['y']-estimator['y'])<5
+    assert contact['y']+contact['height']<=height
+    assert page.locator('h1:visible').evaluate("(el)=>parseFloat(getComputedStyle(el).fontSize)")>=42
+   else:
+    hero=page.locator('[aria-label="年末年始の緊急配送"]').bounding_box()
+    estimator=page.locator('#campaign-estimator').bounding_box()
+    assert estimator['y']>=hero['y']+hero['height']
    page.locator('input[type=number]').fill('350')
    assert '81,200' in page.locator('[aria-live=polite]').inner_text()
    assert page.locator('input[name=campaign-load]:checked').count()==0
