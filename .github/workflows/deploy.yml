@@ -5,6 +5,9 @@ on:
   push:
     branches: ['main']
   workflow_dispatch:
+  schedule:
+    # 2027-01-04 00:00 JST. Guard below prevents annual redeploys.
+    - cron: '0 15 3 1 *'
 
 permissions:
   contents: read
@@ -16,7 +19,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  expiry_guard:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.check.outputs.deploy }}
+    steps:
+      - name: Confirm one-time expiry window (JST)
+        id: check
+        shell: bash
+        run: |
+          today="$(TZ=Asia/Tokyo date +%F)"
+          if [[ "$today" == "2027-01-04" || "$today" == "2027-01-05" ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
   deploy:
+    needs: [expiry_guard]
+    if: ${{ always() && (github.event_name != 'schedule' || needs.expiry_guard.outputs.deploy == 'true') }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
