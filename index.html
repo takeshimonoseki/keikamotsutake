@@ -43,7 +43,7 @@
       content="2026年12月28日〜2027年1月3日限定。下関・山口の緊急配送・急ぎの小口荷物を軽バン1台で個別相談。長距離も相談可。公式LINEまたはメール返信の見積フォームから。対応可否と総額は事前にお知らせします。" data-normal-content="下関市中心の軽貨物配送相談と協力ドライバー募集の窓口。黒ナンバー未取得・開業前・車両相談にも対応。"
     />
 
-    <script type="application/ld+json" id="normal-structured-data">
+    <script type="application/json" id="normal-structured-data">
       {
         "@context": "https://schema.org",
         "@graph": [
@@ -99,6 +99,31 @@
         ]
       }
     </script>
+    <script type="application/ld+json" id="campaign-structured-data">
+{
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "name": "年末年始 緊急軽貨物配送・急配相談（2026年12月28日〜2027年1月3日）",
+  "serviceType": "緊急小口軽貨物配送相談",
+  "description": "下関・山口を中心とした緊急配送の期間限定個別相談。小口・少量を優先し、荷物寸法・個数・重量を確認後に対応可否と総額を案内します。",
+  "provider": {
+    "@type": "Organization",
+    "name": "軽貨物TAKE",
+    "url": "https://takeshimonoseki.github.io/keikamotsutake/"
+  },
+  "areaServed": [
+    {
+      "@type": "AdministrativeArea",
+      "name": "下関市"
+    },
+    {
+      "@type": "AdministrativeArea",
+      "name": "山口県"
+    }
+  ],
+  "url": "https://takeshimonoseki.github.io/keikamotsutake/"
+}
+</script>
     <style>
       /* 受付休止のお知らせ（最初の画面の真ん中に大きく表示） */
       .pause-notice {
@@ -196,6 +221,8 @@
         document.getElementById('campaign-preview').hidden = !active || legal;
         if (active) document.querySelector('.pause-notice').style.display = 'none';
         if (!active || legal) {
+          document.getElementById('normal-structured-data').type='application/ld+json';
+          document.getElementById('campaign-structured-data').type='application/json';
           const t = document.querySelector('title'); document.title = t.dataset.normalTitle;
           document.querySelectorAll('[data-normal-content]').forEach(e => e.setAttribute('content', e.dataset.normalContent));
         }

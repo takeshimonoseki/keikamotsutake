@@ -44,7 +44,7 @@ try:
     page.get_by_role('button',name='見積相談を送信する').click()
     page.get_by_role('status').wait_for()
     assert len(sent)==1 and sent[0]['email']=='test@example.invalid' and sent[0]['phone']=='' and sent[0]['estimatedFare']==81200 and sent[0]['receptionType']=='見積依頼'
-   for path in ['request/','request/?mode=order','simulator/','driver/','delivery/','driver-entry/','?page=vehicle','?page=pre-open']:
+   for path in ['request/','request/?mode=order','simulator/','driver/','delivery/','driver-entry/','faq/','?page=vehicle','?page=pre-open']:
     page.goto(BASE+path)
     page.get_by_role('heading',name='緊急配送の見積相談（メール返信）').wait_for()
     assert page.locator('input[type=tel]').count()==0
@@ -59,7 +59,7 @@ try:
    assert '緊急軽貨物配送' not in page.title()
    c.close()
   assert len(sent)==1
-  print('Browser PASS: mobile + desktop, 8 deep links, legal, live expiry, one mocked GAS payload.')
+  print('Browser PASS: mobile + desktop, 9 deep links, legal, live expiry, one mocked GAS payload.')
   b.close()
 finally:
  srv.terminate();srv.wait(timeout=10)

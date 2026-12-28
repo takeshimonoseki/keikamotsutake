@@ -33,6 +33,10 @@ function Entry() {
     if (preview) preview.hidden = true;
     const pause = document.querySelector<HTMLElement>('.pause-notice');
     if (pause) pause.style.display = active ? 'none' : '';
+    const normalSchema = document.getElementById('normal-structured-data') as HTMLScriptElement | null;
+    const campaignSchema = document.getElementById('campaign-structured-data') as HTMLScriptElement | null;
+    if (normalSchema) normalSchema.type = active && !legal ? 'application/json' : 'application/ld+json';
+    if (campaignSchema) campaignSchema.type = active && !legal ? 'application/ld+json' : 'application/json';
     if (active && !legal) {
       document.title=CAMPAIGN_TITLE;
       metaSelectors.forEach((s,i)=>document.querySelector(s)?.setAttribute('content',i===1||i===3?CAMPAIGN_TITLE:CAMPAIGN_DESCRIPTION));
