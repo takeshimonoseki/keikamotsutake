@@ -1,5 +1,6 @@
 """Local browser checks. GAS is intercepted; no Internet requests."""
 import json, subprocess, time
+from urllib.parse import unquote
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
@@ -31,8 +32,13 @@ try:
    assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
    page.locator('input[type=number]').fill('350')
    assert '81,200' in page.locator('[aria-live=polite]').inner_text()
+   assert page.locator('input[name=campaign-load]:checked').count()==0
+   page.locator('input[name=campaign-load][value=small]').check()
+   line=unquote(page.locator('#estimate-contact a').nth(1).get_attribute('href'))
+   assert 'oaMessage/@822ashrr/' in line and '350km' in line and '81,200円' in line and '小口' in line
    if width==390:
     page.locator('input[name=email]').fill('test@example.invalid')
+    page.get_by_text('荷物・配送の詳細（すべて任意）',exact=True).click()
     page.locator('input[name=origin]').fill('TEST A')
     page.locator('input[name=destination]').fill('TEST B')
     page.locator('textarea[name=cargoDetail]').fill('TEST BOX')
@@ -44,6 +50,15 @@ try:
     page.get_by_role('button',name='見積相談を送信する').click()
     page.get_by_role('status').wait_for()
     assert len(sent)==1 and sent[0]['email']=='test@example.invalid' and sent[0]['phone']=='' and sent[0]['estimatedFare']==81200 and sent[0]['receptionType']=='見積依頼'
+   if width==1280:
+    page.locator('input[name=campaign-load][value=full]').check()
+    page.locator('#estimate-contact a').first.click()
+    page.locator('input[name=email]').fill('minimal@example.invalid')
+    page.locator('textarea[name=memo]').fill('OPTIONAL NOTE')
+    page.locator('input[name=consent]').check()
+    page.get_by_role('button',name='見積相談を送信する').click()
+    page.get_by_role('status').wait_for()
+    assert len(sent)==2 and sent[1]['email']=='minimal@example.invalid' and sent[1]['cargoSize']=='ほぼ満載' and sent[1]['estimatedFare']=='' and sent[1]['origin']=='' and 'OPTIONAL NOTE' in sent[1]['memo']
    for path in ['request/','request/?mode=order','simulator/','driver/','delivery/','driver-entry/','faq/','?page=vehicle','?page=pre-open']:
     page.goto(BASE+path)
     page.get_by_role('heading',name='緊急配送の見積相談（メール返信）').wait_for()
@@ -58,8 +73,8 @@ try:
    assert page.locator('input[name=email]').count()==0
    assert '緊急軽貨物配送' not in page.title()
    c.close()
-  assert len(sent)==1
-  print('Browser PASS: mobile + desktop, 9 deep links, legal, live expiry, one mocked GAS payload.')
+  assert len(sent)==2
+  print('Browser PASS: mobile + desktop, 9 deep links, legal, live expiry, two mocked GAS payloads.')
   b.close()
 finally:
  srv.terminate();srv.wait(timeout=10)
