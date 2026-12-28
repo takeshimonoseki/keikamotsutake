@@ -49,25 +49,23 @@ export function YearEndCampaignPage() {
       <section className="rounded-3xl bg-[#174a3b] p-6 text-white shadow-lg sm:p-10">
         <p className="mb-4 inline-block rounded-full bg-[#ffda85] px-4 py-2 text-sm font-bold text-[#5b3200]">2026年12月28日〜2027年1月3日限定</p>
         <h1 className="text-3xl font-black leading-tight sm:text-5xl">下関・山口の<br/>年末年始 緊急軽貨物配送</h1>
-        <p className="mt-4 text-base leading-relaxed sm:text-xl">急ぎの小口・少量の荷物を優先しています。軽バン1台で、長距離も個別にご相談いただけます。積載可否は寸法・個数・重量を確認してからお答えします。写真は公式LINEから送れます。</p>
+        <p className="mt-4 text-base leading-relaxed sm:text-xl">年末年始、急に荷物を届ける必要ができたら、まずはご相談ください。小口・少量の荷物を軽バン1台の貸切で、近距離から長距離まで個別に相談できます。積載できる範囲は荷物の情報を確認してご案内します。</p>
+        <p className="mt-3 font-bold text-[#ffda85]">対応可否と見積総額をご確認いただいてから、ご依頼を決められます。</p>
         <p className="mt-4 text-sm text-[#e6f0e7]">通常の新規受付は休止中です。緊急配送のみ、空き状況等により個別に対応可否をご連絡します。即時返信・配車・配送を保証するものではありません。</p>
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <a href="#email-estimate" className="rounded-xl bg-white px-5 py-3 text-center font-bold text-[#174a3b]">メール返信の見積フォーム</a>
+          <a href="#email-estimate" className="rounded-xl bg-white px-5 py-3 text-center font-bold text-[#174a3b]">まずは見積相談（メール返信）</a>
           <a href={LINE_FRIEND_ADD_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>公式LINEで相談</a>
         </div>
       </section>
       <section className="rounded-2xl bg-white p-6 shadow-sm">
-        <h2 className="text-xl font-bold">緊急配送の概算料金</h2>
+        <h2 className="text-xl font-bold">概算料金を確認する（任意）</h2>
         <p className="mt-2 text-sm text-slate-600">通常の小口荷物・軽バン1台での総額目安です。必要な費用を含めた総額を事前にご案内します。高速道路の利用を含め、経路は当方で判断します。特定の経路の指定がある場合は、その条件を含めて見積もります。下道の指定による値引きは原則ありません。ご依頼確定前に総額をご確認ください。</p>
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-        {[[10,8000],[15,9400],[70,24000],[75,25200],[350,81200]].map(([km,amount])=><div key={km} className="rounded-xl bg-[#edf4ee] p-3 text-center"><div className="text-sm text-slate-600">{km}km</div><div className="text-lg font-black">{yen(amount)}</div></div>)}
-        </div>
-        <label className="mt-5 block text-sm font-bold">配送距離（km・分かる場合）<input value={distance} onChange={e=>setDistance(e.target.value)} type="number" min="0" step="any" inputMode="decimal" className={fieldClass} placeholder="例：15" /></label>
-        <p className="mt-3 text-xl font-black" aria-live="polite">{fare === null ? '概算料金：距離を入力してください' : '概算料金：'+yen(fare)}</p>
+        <label className="mt-5 block text-sm font-bold">配送距離（km・分かる場合）<input value={distance} onChange={e=>setDistance(e.target.value)} type="number" min="0" step="any" inputMode="decimal" className={fieldClass} placeholder="配送距離を入力" /></label>
+        <p className="mt-3 text-xl font-black" aria-live="polite">{fare === null ? '距離が分からなくても見積相談できます。' : '概算料金：'+yen(fare)}</p>
       </section>
       <section id="email-estimate" className="scroll-mt-4 rounded-2xl bg-white p-6 shadow-sm">
         <h2 className="text-xl font-bold">緊急配送の見積相談（メール返信）</h2>
-        <p className="mt-2 text-sm text-slate-600">送信だけでは配送確定になりません。対応可否・総額をご案内します。</p>
+        <p className="mt-2 text-sm text-slate-600">積載可否は荷物の寸法・個数・重量を確認してからお答えします。写真は公式LINEから送れます。ご相談だけでは配送確定になりません。対応可否と総額をお知らせします。</p>
         {status === 'success' ? <div role="status" className="mt-5 rounded-xl bg-green-100 p-4">見積相談を受け付けました。受付番号：{receipt}。返信後にご判断ください。</div> :
         status === 'uncertain' ? <div role="alert" className="mt-5 rounded-xl bg-amber-100 p-4">送信結果を確認できませんでした。重複を避けるため自動再送はしません。受付番号：{receipt} を添えて公式LINEからご確認ください。</div> :
         status === 'expired' ? <p role="alert">期間が終了しました。受付は休止中です。</p> :
