@@ -214,7 +214,7 @@
         <a class="pause-notice__more" href="#root">このままサイトを見る ↓</a>
       </div>
     </section>
-    <script>
+    <script id="campaign-boot">
       (() => {
         const active = Date.now() >= Date.parse('2026-12-28T00:00:00+09:00') && Date.now() < Date.parse('2027-01-04T00:00:00+09:00');
         const legal = ['terms','privacy','notice','driver-notice'].includes(new URLSearchParams(location.search).get('page'));

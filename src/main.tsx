@@ -7,6 +7,7 @@ import './index.css';
 
 const metaSelectors = ['meta[name="description"]','meta[property="og:title"]','meta[property="og:description"]','meta[name="twitter:title"]','meta[name="twitter:description"]'];
 const rootPath = import.meta.env.BASE_URL;
+const campaignAvailable = () => import.meta.env.VITE_CAMPAIGN_BUILD_EXPIRED !== '1' && campaignActive();
 function legalPage() {
   return location.pathname.replace(/index\.html$/, '') === rootPath &&
     ['terms','privacy','notice','driver-notice'].includes(new URLSearchParams(location.search).get('page') || '');
@@ -19,10 +20,10 @@ function restoreMeta() {
   }
 }
 function Entry() {
-  const [active,setActive] = useState(() => campaignActive());
+  const [active,setActive] = useState(campaignAvailable);
   const [legal,setLegal] = useState(legalPage);
   useEffect(() => {
-    const update = () => {setActive(campaignActive());setLegal(legalPage());};
+    const update = () => {setActive(campaignAvailable());setLegal(legalPage());};
     const interval = window.setInterval(update,1000);
     window.addEventListener('popstate',update); window.addEventListener('focus',update);
     document.addEventListener('visibilitychange',update);
